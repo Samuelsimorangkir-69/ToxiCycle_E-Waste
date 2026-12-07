@@ -51,3 +51,16 @@ design.md
 
 # Ignored Folders
 ewaste/
+
+# AI Training & Raspberry Pi Runtime Artifacts
+__pycache__/
+*.py[cod]
+ai/.venv/
+ai/.venv-train/
+ai/datasets/
+ai/source_datasets/
+ai/downloads/
+ai/runs/
+ai/*.yolov8/
+*.pt
+!ai/models/best.pt
