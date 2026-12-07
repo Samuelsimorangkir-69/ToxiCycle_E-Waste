@@ -82,8 +82,8 @@ def decide_routing(result, conf_threshold=DEFAULT_CONF_THRESHOLD):
     }
 
 
-def run_image_inference(model, image_path, conf_threshold):
-    results = model.predict(source=str(image_path), conf=0.25, verbose=False)
+def run_image_inference(model, image_path, conf_threshold, imgsz):
+    results = model.predict(source=str(image_path), imgsz=imgsz, conf=0.25, verbose=False)
     decision = decide_routing(results[0], conf_threshold=conf_threshold)
     print(json.dumps(decision, ensure_ascii=False))
     return decision
@@ -159,7 +159,7 @@ def parse_args():
         default=DEFAULT_CONF_THRESHOLD,
         help="Ambang confidence minimum (default baku: 0.50)",
     )
-    parser.add_argument("--imgsz", type=int, default=640, help="Ukuran input inferensi (default: 640)")
+    parser.add_argument("--imgsz", type=int, default=416, help="Ukuran input inferensi (default: 416)")
     parser.add_argument(
         "--headless",
         action="store_true",
@@ -183,7 +183,7 @@ def main():
     src_path = Path(args.source)
     image_exts = {".jpg", ".jpeg", ".png", ".bmp", ".webp"}
     if src_path.exists() and src_path.suffix.lower() in image_exts:
-        run_image_inference(model, src_path, conf_threshold=args.conf)
+        run_image_inference(model, src_path, conf_threshold=args.conf, imgsz=args.imgsz)
     else:
         run_camera_inference(
             model,

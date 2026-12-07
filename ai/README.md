@@ -22,19 +22,20 @@ ai/
 
 ---
 
-## 1. Cara Training Dataset (PC GPU / Google Colab)
+## 1. Cara Training Dataset (Dataset Lokal di `ai/` atau Roboflow)
 
-Dataset diambil dari Roboflow (`deteksi-ewaste` dan `pcb-collect`), lalu otomatis difilter agar hanya mengambil gambar dan anotasi kelas **Baterai** dan **PCB**.
+Dataset diambil dari folder dataset YOLOv8 lokal di dalam `ai/` (otomatis terdeteksi jika ada `data.yaml`) atau dari Roboflow (`deteksi-ewaste` dan `pcb-collect`), lalu otomatis difilter agar hanya mengambil gambar dan anotasi kelas **Baterai** dan **PCB**.
 
 ```bash
 # Install dependensi training
 pip install -r ai/requirements-train.txt
 
-# Set API Key Roboflow Anda
-export ROBOFLOW_API_KEY="API_KEY_ROBOFLOW_ANDA"
+# Jika memakai dataset lokal yang sudah diletakkan di ai/:
+python3 ai/train.py --epochs 15 --imgsz 416 --batch 16 --export onnx
 
-# Jalankan merge + training + otomatis ekspor ke ONNX untuk Raspberry Pi
-python3 ai/train.py --epochs 50 --imgsz 640 --batch 16 --export onnx
+# Atau jika ingin mengunduh ulang dari Roboflow:
+export ROBOFLOW_API_KEY="API_KEY_ROBOFLOW_ANDA"
+python3 ai/train.py --epochs 20 --imgsz 416 --batch 16 --export onnx
 ```
 
 Opsi berguna lainnya:

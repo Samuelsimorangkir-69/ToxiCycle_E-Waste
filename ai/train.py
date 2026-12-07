@@ -6,6 +6,7 @@
 
 import argparse
 import os
+import random
 import shutil
 from pathlib import Path
 
@@ -61,10 +62,40 @@ def map_class_name_to_target(name_str):
     if any(k in name_clean for k in ignored_keywords):
         return None
 
-    battery_keywords = ["baterai", "battery", "batteries", "powerbank", "power_bank", "lithium", "lipo", "accu"]
-    pcb_keywords = ["pcb", "circuit", "mainboard", "motherboard"]
+    battery_keywords = [
+        "baterai",
+        "battery",
+        "batteries",
+        "powerbank",
+        "power_bank",
+        "lithium",
+        "lipo",
+        "accu",
+        "9v",
+        "9_v",
+        "coin_cell",
+        "kalempil",
+    ]
+    pcb_keywords = [
+        "pcb",
+        "circuit",
+        "mainboard",
+        "motherboard",
+        "resistor",
+        "capacitor",
+        "diode",
+        "heat_sink",
+        "ic_chip",
+        "inductor",
+        "transformer",
+        "buck",
+        "green_led",
+        "red_led",
+        "yellow_led",
+        "transistor",
+    ]
 
-    if any(k in name_clean for k in battery_keywords):
+    if name_clean == "aa" or any(k in name_clean for k in battery_keywords):
         return 0
     if any(k in name_clean for k in pcb_keywords):
         return 1
@@ -94,7 +125,48 @@ def get_class_mapping(dataset_location):
     return mapping, matched_names
 
 
-def smart_merge(source_dir, prefix, output_dir):
+def copy_split_entries(entries, prefix, target_split, output_dir, stats):
+    """Copy filtered (image, remapped_lines) pairs into target_split and update stats."""
+    dst_img_dir = output_dir / target_split / "images"
+    dst_lbl_dir = output_dir / target_split / "labels"
+
+    for img_file, new_lines, class_counts in entries:
+        new_name = f"{prefix}_{img_file.stem}"
+        shutil.copy2(img_file, dst_img_dir / f"{new_name}{img_file.suffix}")
+        with open(dst_lbl_dir / f"{new_name}.txt", "w", encoding="utf-8") as f:
+            f.writelines(new_lines)
+        stats[target_split]["images"] += 1
+        for cls_name, cnt in class_counts.items():
+            stats[target_split][cls_name] += cnt
+
+
+def collect_filtered_entries(img_src, lbl_src, mapping):
+    """Read image/label pairs and keep only bounding boxes mapped to Baterai or PCB."""
+    entries = []
+    for img_file in sorted(img_src.iterdir()):
+        if not img_file.is_file():
+            continue
+        src_txt = lbl_src / f"{img_file.stem}.txt"
+        if not src_txt.exists():
+            continue
+
+        new_lines = []
+        class_counts = {name: 0 for name in FINAL_CLASSES}
+        with open(src_txt, "r", encoding="utf-8") as f:
+            for raw_line in f:
+                parts = raw_line.strip().split()
+                if len(parts) >= 5 and parts[0] in mapping:
+                    target_idx = mapping[parts[0]]
+                    parts[0] = str(target_idx)
+                    new_lines.append(" ".join(parts) + "\n")
+                    class_counts[FINAL_CLASSES[target_idx]] += 1
+
+        if new_lines:
+            entries.append((img_file, new_lines, class_counts))
+    return entries
+
+
+def smart_merge(source_dir, prefix, output_dir, val_split=0.15):
     """Copy only images & remapped bounding boxes belonging to Baterai or PCB."""
     source_path = Path(source_dir)
     mapping, matched_names = get_class_mapping(source_path)
@@ -108,63 +180,39 @@ def smart_merge(source_dir, prefix, output_dir):
     if not mapping:
         return stats
 
-    split_candidates = {
-        "train": ["train"],
-        "valid": ["valid", "val"],
-    }
-
-    for target_split, src_split_names in split_candidates.items():
-        img_src = None
-        lbl_src = None
-        for candidate in src_split_names:
+    def find_split_dirs(candidates):
+        for candidate in candidates:
             cand_img = source_path / candidate / "images"
             cand_lbl = source_path / candidate / "labels"
             if cand_img.exists() and cand_lbl.exists():
-                img_src, lbl_src = cand_img, cand_lbl
-                break
+                return cand_img, cand_lbl
+        return None, None
 
-        if not img_src or not lbl_src:
-            continue
+    train_img, train_lbl = find_split_dirs(["train"])
+    valid_img, valid_lbl = find_split_dirs(["valid", "val"])
 
-        dst_img_dir = output_dir / target_split / "images"
-        dst_lbl_dir = output_dir / target_split / "labels"
+    if train_img and train_lbl:
+        train_entries = collect_filtered_entries(train_img, train_lbl, mapping)
+        if valid_img and valid_lbl:
+            copy_split_entries(train_entries, prefix, "train", output_dir, stats)
+        else:
+            # Dataset tidak punya folder valid/: pecah otomatis sebagian data untuk validasi
+            rng = random.Random(42)
+            shuffled = list(train_entries)
+            rng.shuffle(shuffled)
+            val_count = max(1, int(len(shuffled) * val_split)) if len(shuffled) > 1 else 0
+            copy_split_entries(shuffled[:val_count], prefix, "valid", output_dir, stats)
+            copy_split_entries(shuffled[val_count:], prefix, "train", output_dir, stats)
 
-        for img_file in sorted(img_src.iterdir()):
-            if not img_file.is_file():
-                continue
-            base_name = img_file.stem
-            ext = img_file.suffix
-            src_txt = lbl_src / f"{base_name}.txt"
-            if not src_txt.exists():
-                continue
-
-            new_lines = []
-            with open(src_txt, "r", encoding="utf-8") as f:
-                for raw_line in f:
-                    parts = raw_line.strip().split()
-                    if len(parts) >= 5 and parts[0] in mapping:
-                        target_idx = mapping[parts[0]]
-                        parts[0] = str(target_idx)
-                        new_lines.append(" ".join(parts) + "\n")
-                        stats[target_split][FINAL_CLASSES[target_idx]] += 1
-
-            # Hanya salin gambar yang benar-benar memiliki label Baterai atau PCB
-            if not new_lines:
-                continue
-
-            new_name = f"{prefix}_{base_name}"
-            shutil.copy2(img_file, dst_img_dir / f"{new_name}{ext}")
-            with open(dst_lbl_dir / f"{new_name}.txt", "w", encoding="utf-8") as f:
-                f.writelines(new_lines)
-            stats[target_split]["images"] += 1
+    if valid_img and valid_lbl:
+        valid_entries = collect_filtered_entries(valid_img, valid_lbl, mapping)
+        copy_split_entries(valid_entries, prefix, "valid", output_dir, stats)
 
     return stats
 
 
-def prepare_dataset(api_key, output_dir, download_dir, clean=False):
-    """Download Roboflow datasets, filter to 2 classes (Baterai & PCB), and create data.yaml."""
-    from roboflow import Roboflow
-
+def init_output_dataset_dirs(output_dir, clean=False):
+    """Prepare clean train/valid image & label directories and return stats accumulator."""
     if clean and output_dir.exists():
         shutil.rmtree(output_dir)
 
@@ -172,27 +220,14 @@ def prepare_dataset(api_key, output_dir, download_dir, clean=False):
         (output_dir / split / "images").mkdir(parents=True, exist_ok=True)
         (output_dir / split / "labels").mkdir(parents=True, exist_ok=True)
 
-    download_dir.mkdir(parents=True, exist_ok=True)
-
-    rf = Roboflow(api_key=api_key)
-    total_stats = {
+    return {
         "train": {"images": 0, "Baterai": 0, "PCB": 0},
         "valid": {"images": 0, "Baterai": 0, "PCB": 0},
     }
 
-    for src in ROBOFLOW_SOURCES:
-        target_dl = download_dir / f"{src['project']}-v{src['version']}"
-        dataset = (
-            rf.workspace(src["workspace"])
-            .project(src["project"])
-            .version(src["version"])
-            .download("yolov8", location=str(target_dl))
-        )
-        ds_stats = smart_merge(dataset.location, src["prefix"], output_dir)
-        for split in ("train", "valid"):
-            for key in ("images", "Baterai", "PCB"):
-                total_stats[split][key] += ds_stats[split][key]
 
+def write_final_yaml_and_summary(output_dir, total_stats):
+    """Write final 2-class data.yaml and print dataset summary."""
     yaml_final = {
         "path": str(output_dir.resolve()),
         "train": "train/images",
@@ -213,20 +248,66 @@ def prepare_dataset(api_key, output_dir, download_dir, clean=False):
     return data_yaml_path
 
 
+def prepare_dataset_from_local(source_dirs, output_dir, clean=False):
+    """Filter and merge one or more local YOLOv8 dataset folders into 2 classes (Baterai & PCB)."""
+    total_stats = init_output_dataset_dirs(output_dir, clean=clean)
+
+    for idx, src_dir in enumerate(source_dirs, start=1):
+        src_path = Path(src_dir).expanduser().resolve()
+        if not src_path.exists():
+            raise FileNotFoundError(f"Folder dataset lokal tidak ditemukan: {src_path}")
+        ds_stats = smart_merge(src_path, f"local{idx}", output_dir)
+        for split in ("train", "valid"):
+            for key in ("images", "Baterai", "PCB"):
+                total_stats[split][key] += ds_stats[split][key]
+
+    return write_final_yaml_and_summary(output_dir, total_stats)
+
+
+def prepare_dataset(api_key, output_dir, download_dir, clean=False):
+    """Download Roboflow datasets, filter to 2 classes (Baterai & PCB), and create data.yaml."""
+    from roboflow import Roboflow
+
+    total_stats = init_output_dataset_dirs(output_dir, clean=clean)
+    download_dir.mkdir(parents=True, exist_ok=True)
+
+    rf = Roboflow(api_key=api_key)
+    for src in ROBOFLOW_SOURCES:
+        target_dl = download_dir / f"{src['project']}-v{src['version']}"
+        dataset = (
+            rf.workspace(src["workspace"])
+            .project(src["project"])
+            .version(src["version"])
+            .download("yolov8", location=str(target_dl))
+        )
+        ds_stats = smart_merge(dataset.location, src["prefix"], output_dir)
+        for split in ("train", "valid"):
+            for key in ("images", "Baterai", "PCB"):
+                total_stats[split][key] += ds_stats[split][key]
+
+    return write_final_yaml_and_summary(output_dir, total_stats)
+
+
 def train_model(data_yaml_path, base_model, epochs, imgsz, batch, device, export_format):
     """Train YOLOv8 model and export weights into ai/models/ for Raspberry Pi deployment."""
     from ultralytics import YOLO
 
+    DEFAULT_DOWNLOAD_DIR.mkdir(parents=True, exist_ok=True)
     DEFAULT_RUNS_DIR.mkdir(parents=True, exist_ok=True)
     DEFAULT_MODELS_DIR.mkdir(parents=True, exist_ok=True)
 
-    model = YOLO(base_model)
+    model_arg = base_model
+    if base_model == "yolov8n.pt" and not Path(base_model).exists():
+        model_arg = str(DEFAULT_DOWNLOAD_DIR / "yolov8n.pt")
+
+    model = YOLO(model_arg)
     results = model.train(
         data=str(data_yaml_path),
         epochs=epochs,
         imgsz=imgsz,
         batch=batch,
         device=device,
+        cache=True,
         project=str(DEFAULT_RUNS_DIR),
         name="ewaste_2class",
         exist_ok=True,
@@ -265,8 +346,8 @@ def parse_args():
         default=os.getenv("ROBOFLOW_API_KEY", ""),
         help="Roboflow API Key (atau set environment variable ROBOFLOW_API_KEY)",
     )
-    parser.add_argument("--epochs", type=int, default=50, help="Jumlah epoch training (default: 50)")
-    parser.add_argument("--imgsz", type=int, default=640, help="Ukuran gambar input (default: 640)")
+    parser.add_argument("--epochs", type=int, default=20, help="Jumlah epoch training (default: 20)")
+    parser.add_argument("--imgsz", type=int, default=416, help="Ukuran gambar input (default: 416)")
     parser.add_argument("--batch", type=int, default=16, help="Ukuran batch (default: 16)")
     parser.add_argument("--model", default="yolov8n.pt", help="Base model YOLO (default: yolov8n.pt)")
     parser.add_argument(
@@ -291,34 +372,64 @@ def parse_args():
         help="Hanya download & gabungkan dataset 2 kompartemen tanpa menjalankan training",
     )
     parser.add_argument(
+        "--source-dirs",
+        nargs="+",
+        default=None,
+        help="Satu atau lebih folder dataset YOLOv8 lokal yang akan difilter menjadi 2 kelas (Baterai & PCB)",
+    )
+    parser.add_argument(
         "--data-yaml",
         default=None,
-        help="Gunakan file data.yaml yang sudah ada (melewati proses download Roboflow)",
+        help="Gunakan file data.yaml yang sudah ada langsung tanpa merge ulang",
     )
     return parser.parse_args()
+
+
+def discover_local_datasets(base_dir):
+    """Find YOLOv8 dataset directories inside ai/ (containing data.yaml)."""
+    ignored_dirs = {"datasets", "downloads", "runs", "models", ".venv", ".venv-train", "__pycache__"}
+    found = []
+    for entry in sorted(base_dir.iterdir()):
+        if entry.is_dir() and entry.name not in ignored_dirs and (entry / "data.yaml").exists():
+            found.append(entry)
+    return found
 
 
 def main():
     args = parse_args()
 
     if args.data_yaml:
-        data_yaml_path = Path(args.data_yaml).resolve()
+        data_yaml_path = Path(args.data_yaml).expanduser().resolve()
         if not data_yaml_path.exists():
             raise FileNotFoundError(f"File data.yaml tidak ditemukan: {data_yaml_path}")
-    else:
-        if not args.api_key or args.api_key == "API_KEY_RAHASIA_ANDA":
-            raise SystemExit(
-                "Error: ROBOFLOW_API_KEY belum diisi.\n"
-                "Jalankan dengan:\n"
-                "  export ROBOFLOW_API_KEY=\"<API_KEY_ANDA>\"\n"
-                "  python3 ai/train.py"
-            )
-        data_yaml_path = prepare_dataset(
-            api_key=args.api_key,
+    elif args.source_dirs:
+        data_yaml_path = prepare_dataset_from_local(
+            source_dirs=args.source_dirs,
             output_dir=DEFAULT_DATASET_DIR,
-            download_dir=DEFAULT_DOWNLOAD_DIR,
             clean=args.clean,
         )
+    else:
+        local_datasets = discover_local_datasets(BASE_DIR)
+        if local_datasets and (not args.api_key or args.api_key == "API_KEY_RAHASIA_ANDA"):
+            print(f"Dataset lokal terdeteksi otomatis di ai/: {[d.name for d in local_datasets]}")
+            data_yaml_path = prepare_dataset_from_local(
+                source_dirs=local_datasets,
+                output_dir=DEFAULT_DATASET_DIR,
+                clean=True if args.clean or not DEFAULT_DATASET_DIR.exists() else False,
+            )
+        else:
+            if not args.api_key or args.api_key == "API_KEY_RAHASIA_ANDA":
+                raise SystemExit(
+                    "Error: Tidak ada dataset lokal di ai/ dan ROBOFLOW_API_KEY belum diisi.\n"
+                    "Letakkan folder dataset YOLOv8 di dalam folder ai/ atau jalankan:\n"
+                    "  python3 ai/train.py --source-dirs <folder_dataset_1> <folder_dataset_2>"
+                )
+            data_yaml_path = prepare_dataset(
+                api_key=args.api_key,
+                output_dir=DEFAULT_DATASET_DIR,
+                download_dir=DEFAULT_DOWNLOAD_DIR,
+                clean=args.clean,
+            )
 
     if args.merge_only:
         print("Mode --merge-only selesai. Dataset siap dilatih.")
