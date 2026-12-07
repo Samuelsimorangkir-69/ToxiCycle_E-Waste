@@ -1,0 +1,5 @@
+# Dependensi ringan untuk inferensi di Raspberry Pi 4
+ultralytics>=8.3.0
+opencv-python-headless>=4.8.0
+onnxruntime>=1.17.0
+pyyaml>=6.0
