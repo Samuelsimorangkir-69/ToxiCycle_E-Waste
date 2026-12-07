@@ -41,7 +41,7 @@ def resolve_model_path(explicit_path):
 
     raise FileNotFoundError(
         "Model belum tersedia di ai/models/. "
-        "Jalankan training dulu (python3 ai/train.py) atau salin best.onnx / best.pt ke folder ai/models/."
+        "Pastikan file best.onnx atau best.pt ada di folder ai/models/."
     )
 
 
