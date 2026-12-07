@@ -3,9 +3,9 @@ const CACHE_NAME = 'toxiccycle-v1'
 const ASSETS_TO_CACHE = [
   '/',
   '/manifest.json',
-  '/icon-192.svg',
-  '/icon-512.svg',
-  '/icon-maskable.svg'
+  '/images/pwa/icon-192.svg',
+  '/images/pwa/icon-512.svg',
+  '/images/pwa/icon-maskable.svg'
 ]
 
 // 1. Install event: pre-cache essential PWA assets
@@ -49,7 +49,7 @@ self.addEventListener('fetch', (event) => {
 
   // Cache-first for icons and manifest
   if (
-    request.url.includes('/icon-') ||
+    request.url.includes('/images/pwa/') ||
     request.url.includes('/manifest.json')
   ) {
     event.respondWith(

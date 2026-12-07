@@ -39,10 +39,27 @@ Untuk mencegah sabotase dari sampah non-elektronik (seperti botol plastik, kerta
 ---
 
 ## 🛠️ Struktur Repositori & Pengembangan Kode
+
+```text
+├── src/
+│   ├── app/          # Next.js App Router (halaman & routing)
+│   ├── frontend/     # Komponen UI, styling (globals.css), & utilitas client
+│   ├── backend/      # Server Actions, autentikasi Supabase, & layanan hardware IoT
+│   └── proxy.js      # Request proxy & proteksi sesi route
+├── public/
+│   ├── images/       # Aset gambar brand (logo, ilustrasi, ikon) & ikon PWA
+│   ├── fonts/        # File font lokal (Inter & Plus Jakarta Sans)
+│   ├── manifest.json # Konfigurasi PWA
+│   └── sw.js         # Service Worker PWA
+├── database/         # Dokumentasi & skema migrasi database (Supabase)
+├── ai/               # Script merger dataset & training YOLOv8n (`train.py`)
+└── docs/             # Dokumen & aset referensi proyek
+```
+
 Pengembangan proyek ini dibagi ke dalam klaster cabang (*branching model*) Agile:
 * `main` : Berisi source code produksi akhir yang stabil dan siap didemokan.
-* `code-training-data` : Berisi skrip otomasi merger dataset Roboflow dan file latih `train.py`.
-* `frontend-dashboard` : Berisi basis kode website admin berbasis React Vite & TypeScript.
+* `code-training-data` : Berisi skrip otomasi merger dataset Roboflow dan file latih `ai/train.py`.
+* `frontend-dashboard` : Berisi basis kode website admin.
 
 ---
 **Kelompok PBLIF3-PC04**  
