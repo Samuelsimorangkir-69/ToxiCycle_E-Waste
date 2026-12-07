@@ -52,14 +52,102 @@ Untuk mencegah sabotase dari sampah non-elektronik (seperti botol plastik, kerta
 │   ├── manifest.json # Konfigurasi PWA
 │   └── sw.js         # Service Worker PWA
 ├── database/         # Dokumentasi & skema migrasi database (Supabase)
-├── ai/               # Script merger dataset & training YOLOv8n (`train.py`)
+├── ai/               # Paket AI Raspberry Pi (model 2 kompartemen, infer_pi.py, install_pi.sh)
 └── docs/             # Dokumen & aset referensi proyek
 ```
 
 Pengembangan proyek ini dibagi ke dalam klaster cabang (*branching model*) Agile:
 * `main` : Berisi source code produksi akhir yang stabil dan siap didemokan.
-* `code-training-data` : Berisi skrip otomasi merger dataset Roboflow dan file latih `ai/train.py`.
+* `code-training-data` : Berisi skrip otomasi merger dataset Roboflow dan file latih `train.py`.
 * `frontend-dashboard` : Berisi basis kode website admin.
+
+---
+
+## 🤖 Instalasi & Upload Modul AI ke Raspberry Pi (Prototipe 2 Kompartemen)
+
+Folder [`ai/`](./ai) sudah dikemas khusus untuk deployment langsung ke **Raspberry Pi 4** dengan model **YOLOv8n (ONNX `416x416`)** untuk 2 kompartemen prototipe (**Baterai** & **PCB**):
+- `0: Baterai` → `Kompartemen 1` (`KOMP_1`)
+- `1: PCB` → `Kompartemen 2` (`KOMP_2`)
+- **Bukan E-Waste / Confidence `< 0.50`:** Ditolak sebagai `UNKNOWN / BUKAN E-WASTE` (`RETURN_TRAY`)
+
+**Performa Model 2 Kompartemen (`ai/models/best.onnx` & `best.pt`, 15 epoch pada `239` gambar validasi):**
+- **Precision:** `94.8%` (`Baterai`: `96.3%`, `PCB`: `93.2%`)
+- **Recall:** `86.5%` (`Baterai`: `93.4%`, `PCB`: `79.5%`)
+- **mAP50:** `95.6%` (`Baterai`: `96.8%`, `PCB`: `94.4%`)
+
+### 1. Isi Folder `ai/` yang Dikirim ke Raspberry Pi (±18 MB)
+```text
+ai/
+├── infer_pi.py          # Skrip deteksi kamera & routing JSON (KOMP_1 / KOMP_2 / RETURN_TRAY)
+├── install_pi.sh        # Installer otomatis dependensi sistem & virtual environment (.venv)
+├── requirements-pi.txt  # Dependensi Python ringan (ultralytics, onnxruntime, opencv-headless)
+├── README.md            # Dokumentasi singkat modul AI
+└── models/
+    ├── best.onnx        # Model ONNX teroptimasi untuk CPU Raspberry Pi (prioritas utama)
+    └── best.pt          # Model PyTorch (cadangan)
+```
+
+### 2. Cara Upload Folder `ai/` ke Raspberry Pi
+
+Pilih salah satu metode berikut:
+
+**Opsi A — Upload langsung dari laptop ke Raspberry Pi via SSH (`scp` / `rsync`)**  
+> **Catatan:** Jalankan perintah ini di **Terminal laptop/Mac** (buka tab Terminal baru, **jangan** diketik di dalam terminal yang sedang login SSH ke Raspberry Pi).
+
+```bash
+# Salin folder ai/ ke direktori home (~/) Raspberry Pi
+scp -r /Applications/XAMPP/xamppfiles/htdocs/ToxiCycle_E-Waste/ai <username_pi>@<ip_raspberry>:~/
+
+# Contoh:
+scp -r /Applications/XAMPP/xamppfiles/htdocs/ToxiCycle_E-Waste/ai pi@raspberrypi.local:~/
+```
+*(Alternatif jika ingin sinkronisasi ulang hanya file yang berubah: `rsync -avz /Applications/XAMPP/xamppfiles/htdocs/ToxiCycle_E-Waste/ai <username_pi>@<ip_raspberry>:~/`)*
+
+**Opsi B — Clone / Pull langsung lewat GitHub di Raspberry Pi**
+```bash
+git clone <URL_REPOSITORY_GITHUB>
+# atau jika repository sudah ada di Raspberry Pi:
+git pull
+```
+
+### 3. Cara Instalasi di Raspberry Pi
+
+Masuk ke Raspberry Pi melalui SSH, lalu jalankan installer satu kali (membutuhkan koneksi internet):
+
+```bash
+cd ~/ai   # atau cd ~/ToxiCycle_E-Waste/ai jika memakai git clone
+bash install_pi.sh
+```
+
+Script `install_pi.sh` akan otomatis memasang paket sistem (`python3-venv`, `python3-pip`, `libgl1`, `libglib2.0-0`), membuat environment di `ai/.venv`, dan menginstall paket dari `requirements-pi.txt`.
+
+### 4. Cara Menjalankan Deteksi AI di Raspberry Pi
+
+Aktifkan virtual environment lalu jalankan skrip inferensi:
+
+```bash
+source .venv/bin/activate
+
+# 1. Mode kamera real-time tanpa layar GUI (cocok via SSH)
+python3 infer_pi.py --source 0 --headless
+
+# 2. Jika memakai Pi Camera CSI di Raspberry Pi OS Bookworm/Bullseye dan --source 0 gagal dibuka:
+libcamerify python3 infer_pi.py --source 0 --headless
+
+# 3. Uji coba pada 1 file gambar:
+python3 infer_pi.py --source contoh_baterai.jpg --conf 0.50
+```
+
+**Contoh Output Keputusan JSON:**
+- **Objek valid (Baterai / PCB dengan confidence ≥ 0.50):**
+  ```json
+  {"status": "VALID", "kode_aktuator": "KOMP_1", "kompartemen": 1, "label": "Kompartemen 1 (Baterai)", "kelas": "Baterai", "confidence": 0.8846}
+  ```
+- **Bukan barang elektronik atau confidence < 0.50:**
+  ```json
+  {"status": "REJECT", "kode_aktuator": "RETURN_TRAY", "label": "UNKNOWN / BUKAN E-WASTE", "kelas": null, "confidence": 0.0}
+  ```
+> *(Catatan: Jika ingin menampilkan jendela preview kamera `cv2.imshow` langsung di monitor Raspberry Pi tanpa `--headless`, ubah `opencv-python-headless` di `ai/requirements-pi.txt` menjadi `opencv-python` sebelum menjalankan `install_pi.sh`.)*
 
 ---
 **Kelompok PBLIF3-PC04**  
