@@ -28,16 +28,6 @@ Untuk mencegah sabotase dari sampah non-elektronik (seperti botol plastik, kerta
 
 ---
 
-## 📈 Spesifikasi & Performa Model AI
-- **Arsitektur Model:** YOLOv8 Nano (Dioptimalkan untuk komputasi cepat di perangkat *edge*)
-- **Ukuran Dataset:** 2.485 gambar latih (*train*) & 390 gambar validasi (*validation*) hasil merger multi-dataset.
-- **Precision:** 59.7%
-- **Recall:** 61.0%
-- **mAP50:** 57.5%
-- **Kecepatan Inferensi:** ~12.2ms (Colab GPU) / ~24.3ms (Raspberry Pi Target) -> *Memenuhi Acceptance Criteria batasan respons < 3 detik.*
-
----
-
 ## 🛠️ Struktur Repositori & Pengembangan Kode
 
 ```text
