@@ -56,11 +56,9 @@ export async function proxy(request) {
     }
   }
 
-  // Handle root "/" path
+  // Handle root "/" path — allow public access to landing page
   if (pathname === '/') {
-    const redirectUrl = request.nextUrl.clone()
-    redirectUrl.pathname = isAuthenticated ? '/admin' : '/login'
-    return NextResponse.redirect(redirectUrl)
+    return response
   }
 
   // Handle "/login" path
