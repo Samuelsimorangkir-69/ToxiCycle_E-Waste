@@ -3465,3 +3465,836 @@ body {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* ==========================================================================
+   LANDING PAGE (ToxiCycle Smart E-Waste)
+   Mengikuti desain landing pages & menyelaraskan button dengan Design System
+   ========================================================================== */
+html {
+  scroll-behavior: smooth;
+}
+
+.landing-page {
+  min-height: 100vh;
+  background-color: var(--color-bg);
+  color: var(--color-text-primary);
+  display: flex;
+  flex-direction: column;
+}
+
+.landing-container {
+  width: 100%;
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 0 24px;
+}
+
+/* Top Navbar */
+.landing-navbar {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  background-color: var(--color-bg);
+  border-bottom: 1px solid var(--color-border-subtle);
+}
+
+.landing-nav-inner {
+  height: 76px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+}
+
+.landing-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  text-decoration: none;
+  flex-shrink: 0;
+}
+
+.landing-nav-links {
+  display: flex;
+  align-items: center;
+  gap: 32px;
+}
+
+.landing-nav-link {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--color-text-secondary);
+  text-decoration: none;
+  transition: color var(--transition-fast);
+}
+
+.landing-nav-link:hover {
+  color: var(--color-text-primary);
+}
+
+.landing-nav-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-shrink: 0;
+}
+
+.landing-btn {
+  padding: 10px 18px;
+  font-size: 14px;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+
+.landing-btn-sm {
+  padding: 8px 14px;
+  font-size: 13px;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+
+/* Sections */
+.landing-section {
+  padding: 80px 0;
+  background-color: var(--color-bg);
+}
+
+.landing-section-alt {
+  background-color: var(--color-surface);
+  border-top: 1px solid var(--color-border-subtle);
+  border-bottom: 1px solid var(--color-border-subtle);
+}
+
+.landing-eyebrow {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: oklch(74% 0.16 144.3);
+  margin-bottom: 12px;
+}
+
+[data-theme="light"] .landing-eyebrow {
+  color: var(--color-primary);
+}
+
+.landing-section-head {
+  max-width: 660px;
+  margin-bottom: 40px;
+}
+
+.landing-section-title {
+  font-size: 32px;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  color: var(--color-text-primary);
+  margin-bottom: 12px;
+}
+
+.landing-section-subtitle {
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--color-text-secondary);
+}
+
+/* Hero */
+.landing-hero {
+  padding: 72px 0 80px;
+}
+
+.landing-hero-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  gap: 48px;
+  align-items: center;
+}
+
+.landing-hero-title {
+  font-size: 46px;
+  font-weight: 700;
+  line-height: 1.12;
+  letter-spacing: -0.025em;
+  color: var(--color-text-primary);
+  margin-bottom: 20px;
+}
+
+.landing-hero-subtitle {
+  font-size: 16px;
+  line-height: 1.65;
+  color: var(--color-text-secondary);
+  max-width: 480px;
+  margin-bottom: 28px;
+}
+
+.landing-hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 20px;
+}
+
+.landing-hero-note {
+  font-size: 13px;
+  color: var(--color-text-muted);
+}
+
+.landing-hero-media {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.landing-hero-figure {
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  background-color: var(--color-surface);
+  box-shadow: var(--shadow-elevated);
+  aspect-ratio: 16 / 11;
+}
+
+.landing-hero-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.landing-caption {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+
+/* Section 2: Alur Masuk / Kompartemen */
+.landing-compartment-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+}
+
+.landing-compartment-card {
+  background-color: var(--color-surface-elevated);
+  border: 1px solid var(--color-border);
+  padding: 28px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 24px;
+  box-shadow: var(--shadow-subtle);
+  transition: transform var(--transition-normal), box-shadow var(--transition-normal), border-color var(--transition-fast);
+}
+
+[data-theme="light"] .landing-compartment-card {
+  background-color: var(--color-bg);
+}
+
+.landing-compartment-card:hover {
+  transform: translateY(-4px);
+  box-shadow: var(--shadow-card-hover);
+  border-color: var(--color-primary);
+}
+
+.landing-card-eyebrow {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: oklch(74% 0.16 144.3);
+  margin-bottom: 8px;
+}
+
+[data-theme="light"] .landing-card-eyebrow {
+  color: var(--color-primary);
+}
+
+.landing-card-title {
+  font-size: 24px;
+  font-weight: 700;
+  color: var(--color-text-primary);
+  margin-bottom: 10px;
+}
+
+.landing-card-desc {
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--color-text-secondary);
+}
+
+.landing-card-action {
+  display: flex;
+  align-items: center;
+}
+
+/* Section 3: Inspirasi Pemanfaatan */
+.landing-karya-header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 32px;
+  margin-bottom: 36px;
+}
+
+.landing-karya-note {
+  max-width: 420px;
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--color-text-secondary);
+}
+
+.landing-filter-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px 16px;
+  margin-bottom: 24px;
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+}
+
+.landing-filter-label {
+  font-size: 14px;
+  color: var(--color-text-secondary);
+}
+
+.landing-filter-label strong {
+  color: var(--color-text-primary);
+}
+
+.landing-karya-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 24px;
+}
+
+.landing-karya-card {
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  box-shadow: var(--shadow-subtle);
+  transition: transform var(--transition-normal), box-shadow var(--transition-normal), border-color var(--transition-fast);
+}
+
+.landing-karya-card:hover {
+  transform: translateY(-4px);
+  box-shadow: var(--shadow-card-hover);
+  border-color: var(--color-primary);
+}
+
+.landing-karya-thumb-wrap {
+  aspect-ratio: 16 / 10;
+  overflow: hidden;
+  background-color: var(--color-surface-elevated);
+  border-bottom: 1px solid var(--color-border-subtle);
+}
+
+.landing-karya-thumb {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.landing-karya-body {
+  padding: 22px;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+}
+
+.landing-karya-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 28px;
+}
+
+.landing-filter-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 16px;
+  font-size: 13px;
+  font-weight: 600;
+  border-radius: var(--radius-md);
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  color: var(--color-text-secondary);
+  cursor: pointer;
+  transition: all var(--transition-fast);
+}
+
+.landing-filter-pill:hover {
+  border-color: var(--color-primary);
+  color: var(--color-text-primary);
+}
+
+.landing-filter-pill.active {
+  background-color: var(--color-primary);
+  border-color: var(--color-primary);
+  color: var(--color-primary-contrast);
+}
+
+.landing-karya-meta-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+}
+
+.landing-karya-tag {
+  font-size: 12px;
+  font-weight: 600;
+  color: oklch(74% 0.16 144.3);
+}
+
+[data-theme="light"] .landing-karya-tag {
+  color: var(--color-primary);
+}
+
+.landing-valuation-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 9px;
+  font-size: 11px;
+  font-weight: 600;
+  border-radius: 9999px;
+  background-color: rgba(21, 128, 61, 0.16);
+  border: 1px solid rgba(21, 128, 61, 0.35);
+  color: oklch(78% 0.15 144.3);
+}
+
+[data-theme="light"] .landing-valuation-pill {
+  background-color: rgba(21, 128, 61, 0.1);
+  border-color: rgba(21, 128, 61, 0.25);
+  color: var(--color-primary);
+}
+
+.landing-karya-title {
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--color-text-primary);
+  margin-bottom: 8px;
+}
+
+.landing-karya-desc {
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--color-text-secondary);
+  margin-bottom: 18px;
+}
+
+.landing-steps-list {
+  list-style: none;
+  border-top: 1px solid var(--color-border-subtle);
+  padding-top: 16px;
+  margin-top: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.landing-step-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.landing-step-num {
+  font-size: 12px;
+  font-weight: 700;
+  color: oklch(74% 0.16 144.3);
+  flex-shrink: 0;
+  padding-top: 1px;
+}
+
+[data-theme="light"] .landing-step-num {
+  color: var(--color-primary);
+}
+
+.landing-step-text {
+  color: var(--color-text-secondary);
+}
+
+/* Section 4: Cerita Nilai */
+.landing-value-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 24px;
+}
+
+.landing-value-card {
+  background-color: var(--color-surface-elevated);
+  border: 1px solid var(--color-border);
+  padding: 24px;
+  box-shadow: var(--shadow-subtle);
+  transition: transform var(--transition-normal), box-shadow var(--transition-normal), border-color var(--transition-fast);
+}
+
+[data-theme="light"] .landing-value-card {
+  background-color: var(--color-bg);
+}
+
+.landing-value-card:hover {
+  transform: translateY(-3px);
+  box-shadow: var(--shadow-card-hover);
+  border-color: var(--color-primary);
+}
+
+.landing-value-title {
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--color-text-primary);
+  margin-bottom: 8px;
+}
+
+.landing-value-desc {
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--color-text-secondary);
+}
+
+/* Section 5: CTA Banner */
+.landing-cta-band {
+  background-color: var(--color-primary);
+  color: var(--color-primary-contrast);
+  padding: 56px 0;
+}
+
+.landing-cta-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+}
+
+.landing-cta-title {
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+  color: #ffffff;
+  margin-bottom: 8px;
+}
+
+.landing-cta-subtitle {
+  font-size: 15px;
+  line-height: 1.5;
+  color: rgba(255, 255, 255, 0.9);
+}
+
+.btn-action-cta {
+  background-color: oklch(14.39% 0.011 254.51);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  color: #ffffff;
+}
+
+.btn-action-cta:hover:not(:disabled) {
+  background-color: oklch(20% 0.013 254.51);
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.25);
+}
+
+/* Footer */
+.landing-footer {
+  background-color: var(--color-bg);
+  border-top: 1px solid var(--color-border-subtle);
+  padding: 28px 0;
+}
+
+.landing-footer-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+}
+
+.landing-footer-note {
+  font-size: 13px;
+  color: var(--color-text-muted);
+}
+
+/* Responsive Breakpoints */
+@media (max-width: 960px) {
+  .landing-hero-grid {
+    grid-template-columns: 1fr;
+    gap: 36px;
+  }
+
+  .landing-hero-title {
+    font-size: 36px;
+  }
+
+  .landing-karya-header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+  }
+
+  .landing-karya-grid,
+  .landing-value-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 680px) {
+  .landing-nav-links {
+    display: none;
+  }
+
+  .landing-section {
+    padding: 56px 0;
+  }
+
+  .landing-hero {
+    padding: 48px 0 56px;
+  }
+
+  .landing-hero-title {
+    font-size: 30px;
+  }
+
+  .landing-section-title {
+    font-size: 26px;
+  }
+
+  .landing-compartment-grid,
+  .landing-karya-grid,
+  .landing-value-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .landing-cta-inner,
+  .landing-footer-inner,
+  .landing-filter-bar {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
+
+/* Landing Page WhatsApp Utilization Modal Helpers */
+.landing-unit-toggle {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.landing-unit-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px 12px;
+  font-size: 13px;
+  font-weight: 600;
+  background-color: var(--color-surface-elevated);
+  border: 1px solid var(--color-border);
+  color: var(--color-text-secondary);
+  cursor: pointer;
+  transition: all var(--transition-fast);
+}
+
+.landing-unit-btn:hover {
+  border-color: var(--color-primary);
+  color: var(--color-text-primary);
+}
+
+.landing-unit-btn.active {
+  background-color: var(--color-primary);
+  border-color: var(--color-primary);
+  color: var(--color-primary-contrast);
+}
+
+.landing-field-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.landing-quick-chips {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.landing-amount-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.landing-amount-wrap input {
+  padding-right: 58px;
+}
+
+.landing-amount-suffix {
+  position: absolute;
+  right: 14px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-text-muted);
+  pointer-events: none;
+}
+
+.landing-input-icon-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.landing-input-icon {
+  position: absolute;
+  left: 13px;
+  color: var(--color-text-muted);
+  pointer-events: none;
+}
+
+/* Card "Mari buat" Minimal Header & Action Bar */
+.landing-karya-card-head {
+  padding: 14px 18px;
+  background-color: var(--color-surface);
+  border-bottom: 1px solid var(--color-border-subtle);
+}
+
+.landing-karya-card-title {
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.35;
+  color: var(--color-text-primary);
+}
+
+.landing-karya-action-wrap {
+  padding: 14px 16px;
+  background-color: var(--color-surface);
+  display: flex;
+  align-items: center;
+}
+
+.landing-karya-btn {
+  width: 100%;
+  justify-content: center;
+  padding: 11px 16px;
+  font-size: 14px;
+}
+
+/* Tutorial Modal */
+.landing-tutorial-modal {
+  max-width: 600px;
+}
+
+.landing-tutorial-preview {
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  aspect-ratio: 16 / 9;
+  background-color: var(--color-surface-elevated);
+}
+
+.landing-tutorial-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.landing-tutorial-valuation {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 14px;
+  background-color: rgba(21, 128, 61, 0.14);
+  border: 1px solid rgba(21, 128, 61, 0.35);
+  color: oklch(82% 0.14 144.3);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+[data-theme="light"] .landing-tutorial-valuation {
+  background-color: rgba(21, 128, 61, 0.08);
+  border-color: rgba(21, 128, 61, 0.25);
+  color: var(--color-primary);
+}
+
+.landing-tutorial-section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.landing-tutorial-heading {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--color-text-primary);
+}
+
+.landing-tutorial-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.landing-tool-chip {
+  padding: 6px 12px;
+  font-size: 12px;
+  font-weight: 500;
+  background-color: var(--color-surface-elevated);
+  border: 1px solid var(--color-border);
+  color: var(--color-text-secondary);
+}
+
+.landing-tutorial-steps {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.landing-tutorial-step {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 14px;
+  background-color: var(--color-surface-elevated);
+  border: 1px solid var(--color-border-subtle);
+}
+
+.landing-tutorial-step-num {
+  font-size: 12px;
+  font-weight: 700;
+  color: oklch(74% 0.16 144.3);
+  padding-top: 2px;
+  flex-shrink: 0;
+}
+
+[data-theme="light"] .landing-tutorial-step-num {
+  color: var(--color-primary);
+}
+
+.landing-tutorial-step-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--color-text-primary);
+  margin-bottom: 2px;
+}
+
+.landing-tutorial-step-desc {
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--color-text-secondary);
+}

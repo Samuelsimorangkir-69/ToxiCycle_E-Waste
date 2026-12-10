@@ -8,8 +8,8 @@ export const viewport = {
 }
 
 export const metadata = {
-  title: 'ToxicCycle — Konsol Masuk Admin',
-  description: 'Sistem Telemetri IoT Smart Drop-Box E-Waste',
+  title: 'ToxiCycle — Smart E-Waste & Inspirasi Pemanfaatan',
+  description: 'Sistem Smart Drop-Box E-Waste berbasis AI dan IoT serta inspirasi pemanfaatan sampah elektronik.',
   manifest: '/manifest.json',
   appleWebApp: {
     capable: true,
