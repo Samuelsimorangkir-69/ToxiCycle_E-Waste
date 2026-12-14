@@ -1,4 +1,5 @@
 import { createServerClient } from '@supabase/ssr'
+import { createClient as createSupabaseJsClient } from '@supabase/supabase-js'
 import { cookies } from 'next/headers'
 
 const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL || 'https://placeholder.supabase.co'
@@ -10,6 +11,28 @@ export const isSupabaseConfigured = () => {
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY &&
     !process.env.NEXT_PUBLIC_SUPABASE_URL.includes('placeholder')
   )
+}
+
+export const isSupabaseAdminConfigured = () => {
+  return Boolean(
+    isSupabaseConfigured() &&
+      process.env.SUPABASE_SERVICE_ROLE_KEY &&
+      !process.env.SUPABASE_SERVICE_ROLE_KEY.includes('placeholder')
+  )
+}
+
+/**
+ * Server-only Supabase client with Service Role key for IoT telemetry ingest.
+ */
+export function createAdminClient() {
+  if (!isSupabaseAdminConfigured()) return null
+
+  return createSupabaseJsClient(SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY, {
+    auth: {
+      persistSession: false,
+      autoRefreshToken: false,
+    },
+  })
 }
 
 /**

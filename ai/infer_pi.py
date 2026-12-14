@@ -7,7 +7,11 @@
 
 import argparse
 import json
+import os
+import re
 import time
+import urllib.error
+import urllib.request
 from pathlib import Path
 
 import cv2
@@ -119,6 +123,58 @@ def detect_esp32_port():
     return None
 
 
+def parse_esp32_telemetry_line(line):
+    """Parse 'DATA | K1: 32.0cm, 150.0g || K2: 45.0cm, 220.0g' into Supabase API payload."""
+    if not line.startswith("DATA |"):
+        return None
+
+    compartments = []
+    for slot_num, key in ((1, "K1"), (2, "K2")):
+        pattern = rf"{key}:\s*(ERR\s*\[SENSOR_ERROR\]|[-+]?\d+(?:\.\d+)?cm),\s*([-+]?\d+(?:\.\d+)?)g(\s*\[PENUH\])?"
+        match = re.search(pattern, line)
+        if not match:
+            continue
+
+        dist_token = match.group(1)
+        weight_grams = max(0.0, float(match.group(2)))
+        is_full = bool(match.group(3))
+
+        if "ERR" in dist_token:
+            ultrasonic_cm = -1.0
+        else:
+            ultrasonic_cm = float(dist_token.replace("cm", "").strip())
+
+        compartments.append(
+            {
+                "slot_number": slot_num,
+                "ultrasonic_cm": ultrasonic_cm,
+                "weight_grams": round(weight_grams, 2),
+                "is_full": is_full,
+            }
+        )
+
+    return compartments or None
+
+
+def post_to_api(api_url, device_key, payload):
+    """Send detection or 2-minute telemetry JSON to Next.js /api/telemetry without blocking hardware."""
+    if not api_url:
+        return
+
+    data = json.dumps(payload).encode("utf-8")
+    headers = {"Content-Type": "application/json"}
+    if device_key:
+        headers["x-device-key"] = device_key
+
+    req = urllib.request.Request(api_url, data=data, headers=headers, method="POST")
+    try:
+        with urllib.request.urlopen(req, timeout=3.0) as resp:
+            if resp.status >= 400:
+                print(f"[API] HTTP {resp.status} saat mengirim ke {api_url}", flush=True)
+    except (urllib.error.URLError, TimeoutError, OSError) as exc:
+        print(f"[API] Gagal mengirim ke database API (mode offline aman): {exc}", flush=True)
+
+
 class Esp32SerialBridge:
     """Manage synchronous USB Serial communication with pbl-if04 ESP32 firmware."""
 
@@ -161,15 +217,18 @@ class Esp32SerialBridge:
         return text or None
 
     def poll_telemetry(self, print_log=False):
-        """Drain available serial lines and keep the latest DATA telemetry string."""
+        """Drain available serial lines and return any newly received DATA lines."""
+        new_lines = []
         while self.conn.in_waiting > 0:
             line = self._readline_nonempty()
             if not line:
                 break
             if line.startswith("DATA |"):
                 self.last_telemetry = line
+                new_lines.append(line)
                 if print_log:
                     print(f"[ESP32] {line}", flush=True)
+        return new_lines
 
     def send_command_and_wait(self, cmd_char, timeout_sec=8.0):
         """Send '1', '2', '0', or 't' to ESP32 and wait for '[SELESAI]' handshake."""
@@ -257,6 +316,9 @@ def run_camera_inference(
     cooldown_sec=1.5,
     idle_diff=0.04,
     show_esp_log=False,
+    api_url="",
+    device_key="",
+    station_code="TC-PBL-01",
 ):
     cap_source = int(source) if str(source).isdigit() else source
     cap = cv2.VideoCapture(cap_source)
@@ -265,8 +327,8 @@ def run_camera_inference(
 
     print(
         f"Deteksi aktif (source={source}, conf_threshold={conf_threshold:.2f}, "
-        f"esp32={'AKTIF' if esp_bridge else 'OFF'}, headless={headless}). "
-        f"Tekan Ctrl+C / 'q' untuk berhenti."
+        f"esp32={'AKTIF' if esp_bridge else 'OFF'}, db_api={'AKTIF' if api_url else 'OFF'}, "
+        f"headless={headless}). Tekan Ctrl+C / 'q' untuk berhenti."
     )
 
     tray_detector = TrayOccupancyDetector(diff_ratio_threshold=idle_diff)
@@ -282,7 +344,19 @@ def run_camera_inference(
                 break
 
             if esp_bridge is not None:
-                esp_bridge.poll_telemetry(print_log=show_esp_log)
+                telemetry_lines = esp_bridge.poll_telemetry(print_log=show_esp_log)
+                for line in telemetry_lines:
+                    parsed_comps = parse_esp32_telemetry_line(line)
+                    if parsed_comps and api_url:
+                        post_to_api(
+                            api_url,
+                            device_key,
+                            {
+                                "event_type": "telemetry",
+                                "station_code": station_code,
+                                "compartments": parsed_comps,
+                            },
+                        )
 
             if warmup_remaining > 0:
                 tray_detector.check_occupied(frame)
@@ -323,13 +397,24 @@ def run_camera_inference(
                 print(json.dumps(state_output, ensure_ascii=False), flush=True)
                 last_log_time = now
 
-            if esp_bridge is not None and candidate_cmd is not None and stable_count >= stable_frames:
-                print(
-                    f"[AKSI] Mengirim perintah '{candidate_cmd}' -> {state_output['label']} "
-                    f"(conf={state_output.get('confidence', 0):.2f})",
-                    flush=True,
-                )
-                esp_bridge.send_command_and_wait(candidate_cmd)
+            if candidate_cmd is not None and stable_count >= stable_frames:
+                if api_url:
+                    post_to_api(
+                        api_url,
+                        device_key,
+                        {
+                            "event_type": "detection",
+                            "station_code": station_code,
+                            **state_output,
+                        },
+                    )
+                if esp_bridge is not None:
+                    print(
+                        f"[AKSI] Mengirim perintah '{candidate_cmd}' -> {state_output['label']} "
+                        f"(conf={state_output.get('confidence', 0):.2f})",
+                        flush=True,
+                    )
+                    esp_bridge.send_command_and_wait(candidate_cmd)
                 time.sleep(cooldown_sec)
                 tray_detector.reset()
                 warmup_remaining = 3
@@ -431,6 +516,21 @@ def parse_args():
         action="store_true",
         help="Tampilkan telemetri sensor Ultrasonik & Load Cell dari ESP32 di terminal",
     )
+    parser.add_argument(
+        "--api-url",
+        default=os.getenv("TOXICYCLE_API_URL", ""),
+        help="URL endpoint Next.js Supabase ingest (mis. http://192.168.1.10:3000/api/telemetry)",
+    )
+    parser.add_argument(
+        "--device-key",
+        default=os.getenv("TOXICYCLE_DEVICE_API_KEY", ""),
+        help="Kunci autentikasi perangkat (header x-device-key) sesuai .env server",
+    )
+    parser.add_argument(
+        "--station-code",
+        default=os.getenv("TOXICYCLE_STATION_CODE", "TC-PBL-01"),
+        help="Kode stasiun di tabel stations Supabase (default: TC-PBL-01)",
+    )
     return parser.parse_args()
 
 
@@ -472,6 +572,9 @@ def main():
                 cooldown_sec=args.cooldown,
                 idle_diff=args.idle_diff,
                 show_esp_log=args.show_esp_log,
+                api_url=args.api_url,
+                device_key=args.device_key,
+                station_code=args.station_code,
             )
     finally:
         if esp_bridge is not None:

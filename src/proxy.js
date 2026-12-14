@@ -56,6 +56,11 @@ export async function proxy(request) {
     }
   }
 
+  // Allow IoT edge ingest API (protected by x-device-key / server session inside route handler)
+  if (pathname.startsWith('/api/telemetry')) {
+    return response
+  }
+
   // Handle root "/" path — allow public access to landing page
   if (pathname === '/') {
     return response
