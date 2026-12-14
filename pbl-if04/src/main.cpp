@@ -36,7 +36,7 @@ const int SELUNCUR_KOMP_2 = 145; // Mengarah ke Kompartemen 2
 
 // Batas jarak ultrasonik untuk status penuh (cm)
 const float BATAS_PENUH_CM = 10.0;
-const unsigned long TELEMETRY_INTERVAL_MS = 500;
+const unsigned long TELEMETRY_INTERVAL_MS = 120000UL; // Kirim data sensor tiap 2 menit (120 detik)
 
 // Faktor kalibrasi Load Cell (sesuaikan setelah tes dengan beban pasti)
 float KALIBRASI_LC1 = 420.0;
@@ -167,8 +167,12 @@ void setup() {
 
   Serial.println("====================================================");
   Serial.println("  SELURUH SISTEM SIAP (ULTRASONIK + LOAD CELL + 2 SERVO)");
-  Serial.println("  Perintah: '1' = Baterai | '2' = PCB | '0' = Return | 't' = Tare");
+  Serial.println("  Perintah: '1' = Baterai | '2' = PCB | '0' = Return | 't' = Tare | 's' = Cek Sensor");
   Serial.println("====================================================");
+
+  // Kirim 1x pembacaan awal saat boot, selanjutnya otomatis setiap 2 menit
+  kirimTelemetriSensor();
+  lastTelemetryMs = millis();
 }
 
 void kirimTelemetriSensor() {
@@ -227,10 +231,13 @@ void loop() {
       if (scale1.is_ready()) scale1.tare();
       if (scale2.is_ready()) scale2.tare();
       Serial.println("[INFO] Tare selesai.");
+    } else if (cmd == 's' || cmd == 'S') {
+      kirimTelemetriSensor();
+      lastTelemetryMs = millis();
     }
   }
 
-  // 2. Kirim telemetri sensor tiap 500ms tanpa memblokir pembacaan Serial
+  // 2. Kirim telemetri sensor tiap 2 menit (120000 ms) tanpa memblokir pembacaan Serial
   unsigned long now = millis();
   if (now - lastTelemetryMs >= TELEMETRY_INTERVAL_MS) {
     lastTelemetryMs = now;
