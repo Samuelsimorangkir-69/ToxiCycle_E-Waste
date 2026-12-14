@@ -1,7 +1,8 @@
 # ============================================================
-# ToxiCycle-IoT: Inference Raspberry Pi (2 Kompartemen)
-# Kompartemen 1: Baterai | Kompartemen 2: PCB
-# Rejection Threshold AI Baku = 0.50 (50%) -> Return Tray
+# ToxiCycle-IoT: Inference Raspberry Pi <-> ESP32 (2 Kompartemen)
+# Kompartemen 1: Baterai ('1') | Kompartemen 2: PCB ('2')
+# Rejection Threshold AI Baku = 0.50 (50%) -> Return Tray ('0')
+# Sinkron dengan firmware pbl-if04/src/main.cpp (Serial 115200 baud)
 # ============================================================
 
 import argparse
@@ -12,6 +13,13 @@ from pathlib import Path
 import cv2
 from ultralytics import YOLO
 
+try:
+    import serial
+    from serial.tools import list_ports
+except ImportError:
+    serial = None
+    list_ports = None
+
 
 BASE_DIR = Path(__file__).resolve().parent
 DEFAULT_ONNX_MODEL = BASE_DIR / "models" / "best.onnx"
@@ -19,10 +27,21 @@ DEFAULT_PT_MODEL = BASE_DIR / "models" / "best.pt"
 
 # Sesuai dokumen penyelarasan perangkat: ambang penolakan baku 0.50 (50%)
 DEFAULT_CONF_THRESHOLD = 0.50
+DEFAULT_BAUDRATE = 115200
 
 COMPARTMENT_ROUTING = {
-    "Baterai": {"kompartemen": 1, "kode": "KOMP_1", "label": "Kompartemen 1 (Baterai)"},
-    "PCB": {"kompartemen": 2, "kode": "KOMP_2", "label": "Kompartemen 2 (PCB)"},
+    "Baterai": {
+        "kompartemen": 1,
+        "kode": "KOMP_1",
+        "serial_cmd": "1",
+        "label": "Kompartemen 1 (Baterai)",
+    },
+    "PCB": {
+        "kompartemen": 2,
+        "kode": "KOMP_2",
+        "serial_cmd": "2",
+        "label": "Kompartemen 2 (PCB)",
+    },
 }
 
 
@@ -52,6 +71,7 @@ def decide_routing(result, conf_threshold=DEFAULT_CONF_THRESHOLD):
         return {
             "status": "REJECT",
             "kode_aktuator": "RETURN_TRAY",
+            "serial_cmd": "0",
             "label": "UNKNOWN / BUKAN E-WASTE",
             "kelas": None,
             "confidence": 0.0,
@@ -66,6 +86,7 @@ def decide_routing(result, conf_threshold=DEFAULT_CONF_THRESHOLD):
         return {
             "status": "REJECT",
             "kode_aktuator": "RETURN_TRAY",
+            "serial_cmd": "0",
             "label": "UNKNOWN / BUKAN E-WASTE",
             "kelas": cls_name,
             "confidence": round(best_conf, 4),
@@ -75,6 +96,7 @@ def decide_routing(result, conf_threshold=DEFAULT_CONF_THRESHOLD):
     return {
         "status": "VALID",
         "kode_aktuator": target["kode"],
+        "serial_cmd": target["serial_cmd"],
         "kompartemen": target["kompartemen"],
         "label": target["label"],
         "kelas": cls_name,
@@ -82,14 +104,160 @@ def decide_routing(result, conf_threshold=DEFAULT_CONF_THRESHOLD):
     }
 
 
-def run_image_inference(model, image_path, conf_threshold, imgsz):
+def detect_esp32_port():
+    """Auto-detect USB serial port connected to ESP32."""
+    if list_ports is None:
+        return None
+
+    ports = list(list_ports.comports())
+    priority_keywords = ("ttyusb", "ttyacm", "usbserial", "slab_usbtouart", "wchusbserial", "cp210", "ch340", "esp32")
+
+    for port in ports:
+        combined = f"{port.device} {port.description} {port.hwid}".lower()
+        if any(k in combined for k in priority_keywords):
+            return port.device
+    return None
+
+
+class Esp32SerialBridge:
+    """Manage synchronous USB Serial communication with pbl-if04 ESP32 firmware."""
+
+    def __init__(self, port="auto", baudrate=DEFAULT_BAUDRATE):
+        if serial is None:
+            raise RuntimeError(
+                "Library pyserial belum terpasang. Jalankan 'bash ai/install_pi.sh' "
+                "atau pakai '--no-serial' untuk mode kamera tanpa ESP32."
+            )
+
+        resolved_port = detect_esp32_port() if port == "auto" else port
+        if not resolved_port:
+            raise RuntimeError(
+                "Port USB ESP32 tidak ditemukan otomatis. Hubungkan kabel USB ESP32 ke Raspberry Pi "
+                "atau tentukan manual dengan '--serial-port /dev/ttyUSB0' (atau pakai '--no-serial')."
+            )
+
+        self.port = resolved_port
+        self.baudrate = baudrate
+        self.conn = serial.Serial(self.port, self.baudrate, timeout=0.1)
+        self.last_telemetry = None
+
+        # Beri jeda saat port terbuka karena ESP32 sering reset otomatis via DTR/RTS
+        print(f"Menghubungkan ke ESP32 di {self.port} ({self.baudrate} baud)...")
+        deadline = time.time() + 2.5
+        while time.time() < deadline:
+            line = self._readline_nonempty()
+            if line and "SELURUH SISTEM SIAP" in line:
+                break
+        self.conn.reset_input_buffer()
+        print("ESP32 siap menerima perintah pemilahan ('1'=Baterai, '2'=PCB, '0'=Return Tray).")
+
+    def _readline_nonempty(self):
+        if not self.conn.is_open:
+            return None
+        raw = self.conn.readline()
+        if not raw:
+            return None
+        text = raw.decode("utf-8", errors="ignore").strip()
+        return text or None
+
+    def poll_telemetry(self, print_log=False):
+        """Drain available serial lines and keep the latest DATA telemetry string."""
+        while self.conn.in_waiting > 0:
+            line = self._readline_nonempty()
+            if not line:
+                break
+            if line.startswith("DATA |"):
+                self.last_telemetry = line
+                if print_log:
+                    print(f"[ESP32] {line}", flush=True)
+
+    def send_command_and_wait(self, cmd_char, timeout_sec=8.0):
+        """Send '1', '2', '0', or 't' to ESP32 and wait for '[SELESAI]' handshake."""
+        self.conn.reset_input_buffer()
+        self.conn.write(f"{cmd_char}\n".encode("ascii"))
+        self.conn.flush()
+
+        logs = []
+        completed = False
+        deadline = time.time() + timeout_sec
+        while time.time() < deadline:
+            line = self._readline_nonempty()
+            if not line:
+                continue
+            if line.startswith("DATA |"):
+                self.last_telemetry = line
+                continue
+            logs.append(line)
+            print(f"[ESP32] {line}", flush=True)
+            if "[SELESAI]" in line or (cmd_char.lower() == "t" and "Tare selesai" in line):
+                completed = True
+                break
+
+        if not completed:
+            print(f"[PERINGATAN] Timeout menunggu '[SELESAI]' dari ESP32 untuk perintah '{cmd_char}'.", flush=True)
+        return completed, logs
+
+    def close(self):
+        if self.conn and self.conn.is_open:
+            self.conn.close()
+
+
+class TrayOccupancyDetector:
+    """Detect whether the drop-box input tray is empty (IDLE) or holds an unknown object."""
+
+    def __init__(self, diff_ratio_threshold=0.04):
+        self.diff_ratio_threshold = diff_ratio_threshold
+        self.baseline = None
+
+    @staticmethod
+    def _preprocess(frame):
+        small = cv2.resize(frame, (160, 120))
+        gray = cv2.cvtColor(small, cv2.COLOR_BGR2GRAY)
+        return cv2.GaussianBlur(gray, (7, 7), 0)
+
+    def reset(self):
+        self.baseline = None
+
+    def check_occupied(self, frame):
+        proc = self._preprocess(frame)
+        if self.baseline is None:
+            self.baseline = proc.astype("float32")
+            return False, 0.0
+
+        diff = cv2.absdiff(proc, cv2.convertScaleAbs(self.baseline))
+        changed_pixels = int((diff > 25).sum())
+        ratio = changed_pixels / float(proc.size)
+        occupied = ratio >= self.diff_ratio_threshold
+
+        # Adaptasi lambat pada kondisi kosong agar perubahan cahaya ruangan tidak memicu Return Tray
+        if not occupied:
+            cv2.accumulateWeighted(proc, self.baseline, 0.02)
+
+        return occupied, ratio
+
+
+def run_image_inference(model, image_path, conf_threshold, imgsz, esp_bridge=None):
     results = model.predict(source=str(image_path), imgsz=imgsz, conf=0.25, verbose=False)
     decision = decide_routing(results[0], conf_threshold=conf_threshold)
     print(json.dumps(decision, ensure_ascii=False))
+    if esp_bridge is not None:
+        esp_bridge.send_command_and_wait(decision["serial_cmd"])
     return decision
 
 
-def run_camera_inference(model, source, conf_threshold, imgsz, headless, interval_sec):
+def run_camera_inference(
+    model,
+    source,
+    conf_threshold,
+    imgsz,
+    headless,
+    interval_sec,
+    esp_bridge=None,
+    stable_frames=3,
+    cooldown_sec=1.5,
+    idle_diff=0.04,
+    show_esp_log=False,
+):
     cap_source = int(source) if str(source).isdigit() else source
     cap = cv2.VideoCapture(cap_source)
     if not cap.isOpened():
@@ -97,37 +265,90 @@ def run_camera_inference(model, source, conf_threshold, imgsz, headless, interva
 
     print(
         f"Deteksi aktif (source={source}, conf_threshold={conf_threshold:.2f}, "
-        f"headless={headless}). Tekan Ctrl+C / 'q' untuk berhenti."
+        f"esp32={'AKTIF' if esp_bridge else 'OFF'}, headless={headless}). "
+        f"Tekan Ctrl+C / 'q' untuk berhenti."
     )
 
+    tray_detector = TrayOccupancyDetector(diff_ratio_threshold=idle_diff)
+    warmup_remaining = 5
+    pending_cmd = None
+    stable_count = 0
     last_log_time = 0.0
+
     try:
         while True:
             ok, frame = cap.read()
             if not ok:
                 break
 
+            if esp_bridge is not None:
+                esp_bridge.poll_telemetry(print_log=show_esp_log)
+
+            if warmup_remaining > 0:
+                tray_detector.check_occupied(frame)
+                warmup_remaining -= 1
+                continue
+
             results = model.predict(source=frame, imgsz=imgsz, conf=0.25, verbose=False)
             decision = decide_routing(results[0], conf_threshold=conf_threshold)
+            occupied, diff_ratio = tray_detector.check_occupied(frame)
+
+            # Bedakan antara tray kosong (IDLE) vs benda non-elektronik (REJECT -> Return Tray)
+            if decision["status"] == "VALID":
+                candidate_cmd = decision["serial_cmd"]
+                state_output = decision
+            elif occupied or decision["confidence"] >= 0.25:
+                candidate_cmd = "0"
+                state_output = decision
+            else:
+                candidate_cmd = None
+                state_output = {
+                    "status": "IDLE",
+                    "kode_aktuator": "STANDBY",
+                    "label": "TRAY KOSONG (MENUNGGU OBJEK)",
+                    "diff_ratio": round(diff_ratio, 4),
+                }
+
+            if candidate_cmd is not None and candidate_cmd == pending_cmd:
+                stable_count += 1
+            elif candidate_cmd is not None:
+                pending_cmd = candidate_cmd
+                stable_count = 1
+            else:
+                pending_cmd = None
+                stable_count = 0
 
             now = time.time()
             if now - last_log_time >= interval_sec:
-                print(json.dumps(decision, ensure_ascii=False), flush=True)
+                print(json.dumps(state_output, ensure_ascii=False), flush=True)
                 last_log_time = now
+
+            if esp_bridge is not None and candidate_cmd is not None and stable_count >= stable_frames:
+                print(
+                    f"[AKSI] Mengirim perintah '{candidate_cmd}' -> {state_output['label']} "
+                    f"(conf={state_output.get('confidence', 0):.2f})",
+                    flush=True,
+                )
+                esp_bridge.send_command_and_wait(candidate_cmd)
+                time.sleep(cooldown_sec)
+                tray_detector.reset()
+                warmup_remaining = 3
+                pending_cmd = None
+                stable_count = 0
 
             if not headless:
                 annotated = results[0].plot()
-                color = (0, 200, 83) if decision["status"] == "VALID" else (0, 0, 255)
-                banner = f"{decision['label']} ({decision['confidence']*100:.1f}%)"
-                cv2.putText(
-                    annotated,
-                    banner,
-                    (16, 36),
-                    cv2.FONT_HERSHEY_SIMPLEX,
-                    0.8,
-                    color,
-                    2,
-                )
+                if state_output["status"] == "VALID":
+                    color = (0, 200, 83)
+                    banner = f"{state_output['label']} ({state_output['confidence']*100:.1f}%)"
+                elif state_output["status"] == "REJECT":
+                    color = (0, 0, 255)
+                    banner = f"{state_output['label']} ({state_output['confidence']*100:.1f}%)"
+                else:
+                    color = (180, 180, 180)
+                    banner = "TRAY KOSONG (STANDBY)"
+
+                cv2.putText(annotated, banner, (16, 36), cv2.FONT_HERSHEY_SIMPLEX, 0.75, color, 2)
                 cv2.imshow("ToxiCycle-IoT (2 Kompartemen: Baterai & PCB)", annotated)
                 if cv2.waitKey(1) & 0xFF == ord("q"):
                     break
@@ -141,7 +362,7 @@ def run_camera_inference(model, source, conf_threshold, imgsz, headless, interva
 
 def parse_args():
     parser = argparse.ArgumentParser(
-        description="ToxiCycle-IoT: Deteksi E-Waste 2 Kompartemen (Baterai & PCB) untuk Raspberry Pi"
+        description="ToxiCycle-IoT: Deteksi E-Waste 2 Kompartemen (Baterai & PCB) & Kontrol ESP32"
     )
     parser.add_argument(
         "--model",
@@ -171,6 +392,45 @@ def parse_args():
         default=1.0,
         help="Jeda log JSON dalam detik untuk mode kamera (default: 1.0)",
     )
+    parser.add_argument(
+        "--serial-port",
+        default="auto",
+        help="Port USB Serial ESP32 (mis. /dev/ttyUSB0). Default: auto untuk kamera",
+    )
+    parser.add_argument(
+        "--baudrate",
+        type=int,
+        default=DEFAULT_BAUDRATE,
+        help="Baudrate Serial ESP32 (default: 115200 sesuai pbl-if04)",
+    )
+    parser.add_argument(
+        "--no-serial",
+        action="store_true",
+        help="Nonaktifkan koneksi Serial ke ESP32 (hanya cetak JSON deteksi)",
+    )
+    parser.add_argument(
+        "--stable-frames",
+        type=int,
+        default=3,
+        help="Jumlah frame konsisten sebelum servo ESP32 dipicu (default: 3)",
+    )
+    parser.add_argument(
+        "--cooldown",
+        type=float,
+        default=1.5,
+        help="Jeda detik setelah siklus servo selesai sebelum deteksi ulang (default: 1.5)",
+    )
+    parser.add_argument(
+        "--idle-diff",
+        type=float,
+        default=0.04,
+        help="Sensitivitas perubahan piksel untuk mendeteksi benda non-elektronik di tray (default: 0.04)",
+    )
+    parser.add_argument(
+        "--show-esp-log",
+        action="store_true",
+        help="Tampilkan telemetri sensor Ultrasonik & Load Cell dari ESP32 di terminal",
+    )
     return parser.parse_args()
 
 
@@ -182,17 +442,40 @@ def main():
 
     src_path = Path(args.source)
     image_exts = {".jpg", ".jpeg", ".png", ".bmp", ".webp"}
-    if src_path.exists() and src_path.suffix.lower() in image_exts:
-        run_image_inference(model, src_path, conf_threshold=args.conf, imgsz=args.imgsz)
-    else:
-        run_camera_inference(
-            model,
-            source=args.source,
-            conf_threshold=args.conf,
-            imgsz=args.imgsz,
-            headless=args.headless,
-            interval_sec=args.interval,
-        )
+    is_image = src_path.exists() and src_path.suffix.lower() in image_exts
+
+    # Pada uji 1 gambar, serial hanya aktif jika --serial-port diisi manual (menghindari gerak tidak sengaja)
+    use_serial = (not args.no_serial) and (not is_image or args.serial_port != "auto")
+    esp_bridge = None
+    if use_serial:
+        esp_bridge = Esp32SerialBridge(port=args.serial_port, baudrate=args.baudrate)
+
+    try:
+        if is_image:
+            run_image_inference(
+                model,
+                src_path,
+                conf_threshold=args.conf,
+                imgsz=args.imgsz,
+                esp_bridge=esp_bridge,
+            )
+        else:
+            run_camera_inference(
+                model,
+                source=args.source,
+                conf_threshold=args.conf,
+                imgsz=args.imgsz,
+                headless=args.headless,
+                interval_sec=args.interval,
+                esp_bridge=esp_bridge,
+                stable_frames=args.stable_frames,
+                cooldown_sec=args.cooldown,
+                idle_diff=args.idle_diff,
+                show_esp_log=args.show_esp_log,
+            )
+    finally:
+        if esp_bridge is not None:
+            esp_bridge.close()
 
 
 if __name__ == "__main__":

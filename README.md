@@ -111,22 +111,35 @@ bash install_pi.sh
 
 Script `install_pi.sh` akan otomatis memasang paket sistem (`python3-venv`, `python3-pip`, `libgl1`, `libglib2.0-0`), membuat environment di `ai/.venv`, dan menginstall paket dari `requirements-pi.txt`.
 
-### 4. Cara Menjalankan Deteksi AI di Raspberry Pi
+### 4. Cara Menjalankan Deteksi AI & Sinkronisasi ESP32 (`pbl-if04`)
 
-Aktifkan virtual environment lalu jalankan skrip inferensi:
+Sambungkan ESP32 (yang sudah di-flash menggunakan `pbl-if04/src/main.cpp`) ke port USB Raspberry Pi (`115200` baud), aktifkan virtual environment, lalu jalankan skrip inferensi:
 
 ```bash
 source .venv/bin/activate
 
-# 1. Mode kamera real-time tanpa layar GUI (cocok via SSH)
+# 1. Mode kamera + kontrol servo ESP32 otomatis (headless via SSH)
 python3 infer_pi.py --source 0 --headless
 
-# 2. Jika memakai Pi Camera CSI di Raspberry Pi OS Bookworm/Bullseye dan --source 0 gagal dibuka:
+# 2. Sekaligus tampilkan log telemetri Ultrasonik & Load Cell dari ESP32:
+python3 infer_pi.py --source 0 --headless --show-esp-log
+
+# 3. Mode uji kamera saja tanpa ESP32 terpasang:
+python3 infer_pi.py --source 0 --headless --no-serial
+
+# 4. Jika memakai Pi Camera CSI di Raspberry Pi OS Bookworm/Bullseye dan --source 0 gagal dibuka:
 libcamerify python3 infer_pi.py --source 0 --headless
 
-# 3. Uji coba pada 1 file gambar:
+# 5. Uji coba pada 1 file gambar:
 python3 infer_pi.py --source contoh_baterai.jpg --conf 0.50
 ```
+
+**Protokol Sinkronisasi Serial (`115200` baud):**
+- `Baterai` (`conf >= 0.50`) → Raspberry Pi mengirim `'1'` → ESP32 mengarahkan seluncuran ke Kompartemen 1 (`KOMP_1`)
+- `PCB` (`conf >= 0.50`) → Raspberry Pi mengirim `'2'` → ESP32 mengarahkan seluncuran ke Kompartemen 2 (`KOMP_2`)
+- `Benda asing / conf < 0.50` → Raspberry Pi mengirim `'0'` → ESP32 mengarahkan ke `RETURN_TRAY`
+- `Tray kosong (IDLE)` → Raspberry Pi tidak mengirim perintah sehingga servo tetap diam menunggu objek baru.
+- Setelah siklus servo selesai, ESP32 mengirim `[SELESAI] Siklus pemilahan selesai.` lalu Raspberry Pi menunggu cooldown sebelum membaca objek berikutnya.
 
 **Contoh Output Keputusan JSON:**
 - **Objek valid (Baterai / PCB dengan confidence ≥ 0.50):**

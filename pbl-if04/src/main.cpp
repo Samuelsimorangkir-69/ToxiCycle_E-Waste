@@ -36,6 +36,7 @@ const int SELUNCUR_KOMP_2 = 145; // Mengarah ke Kompartemen 2
 
 // Batas jarak ultrasonik untuk status penuh (cm)
 const float BATAS_PENUH_CM = 10.0;
+const unsigned long TELEMETRY_INTERVAL_MS = 500;
 
 // Faktor kalibrasi Load Cell (sesuaikan setelah tes dengan beban pasti)
 float KALIBRASI_LC1 = 420.0;
@@ -43,6 +44,7 @@ float KALIBRASI_LC2 = 420.0;
 
 HX711 scale1;
 HX711 scale2;
+unsigned long lastTelemetryMs = 0;
 
 // ==========================================
 // 3. FUNGSI PEMBACAAN SENSOR & PENGGERAK SERVO
@@ -78,7 +80,15 @@ void gerakkanServoTunggal(int pinServo, int pwmChannel, int sudutTujuan) {
 #endif
 }
 
+void bersihkanBufferSerial() {
+  while (Serial.available() > 0) {
+    Serial.read();
+  }
+}
+
 void prosesPilah(int tujuan) {
+  bersihkanBufferSerial();
+
   float jarak1 = bacaJarakCM(TRIG_1, ECHO_1);
   delay(40);
   float jarak2 = bacaJarakCM(TRIG_2, ECHO_2);
@@ -87,21 +97,24 @@ void prosesPilah(int tujuan) {
 
   // Cek apakah kompartemen tujuan sudah penuh
   if (tujuan == 1 && jarak1 > 0 && jarak1 <= BATAS_PENUH_CM) {
-    Serial.println("[DITOLAK] Kompartemen 1 PENUH! Dialihkan ke Return Tray.");
+    Serial.println("[DITOLAK] Kompartemen 1 (Baterai) PENUH! Dialihkan ke Return Tray.");
     targetTujuan = 0;
   } else if (tujuan == 2 && jarak2 > 0 && jarak2 <= BATAS_PENUH_CM) {
-    Serial.println("[DITOLAK] Kompartemen 2 PENUH! Dialihkan ke Return Tray.");
+    Serial.println("[DITOLAK] Kompartemen 2 (PCB) PENUH! Dialihkan ke Return Tray.");
     targetTujuan = 0;
   }
 
   // LANGKAH 1: Gerakkan Servo 2 (Seluncuran) ke arah tujuan terlebih dahulu
   if (targetTujuan == 1) {
+    Serial.println("[MULAI] Memilah ke Kompartemen 1 (Baterai)...");
     Serial.println("[1/4] Mengarahkan seluncuran ke Kompartemen 1...");
     gerakkanServoTunggal(PIN_SERVO_SELUNCUR, PWM_CH_SELUNCUR, SELUNCUR_KOMP_1);
   } else if (targetTujuan == 2) {
+    Serial.println("[MULAI] Memilah ke Kompartemen 2 (PCB)...");
     Serial.println("[1/4] Mengarahkan seluncuran ke Kompartemen 2...");
     gerakkanServoTunggal(PIN_SERVO_SELUNCUR, PWM_CH_SELUNCUR, SELUNCUR_KOMP_2);
   } else {
+    Serial.println("[MULAI] Mengarahkan ke Return Tray...");
     Serial.println("[1/4] Mengarahkan seluncuran ke Return Tray...");
     gerakkanServoTunggal(PIN_SERVO_SELUNCUR, PWM_CH_SELUNCUR, SELUNCUR_RETURN);
   }
@@ -118,6 +131,9 @@ void prosesPilah(int tujuan) {
   // LANGKAH 4: Kembalikan Servo 2 (Seluncuran) ke posisi siaga (Return Tray)
   Serial.println("[4/4] Mengembalikan seluncuran ke posisi siaga...");
   gerakkanServoTunggal(PIN_SERVO_SELUNCUR, PWM_CH_SELUNCUR, SELUNCUR_RETURN);
+
+  // Kosongkan perintah duplikat yang masuk selama aktuator bergerak
+  bersihkanBufferSerial();
   Serial.println("[SELESAI] Siklus pemilahan selesai.");
 }
 
@@ -151,30 +167,17 @@ void setup() {
 
   Serial.println("====================================================");
   Serial.println("  SELURUH SISTEM SIAP (ULTRASONIK + LOAD CELL + 2 SERVO)");
-  Serial.println("  Perintah: '1' = Komp 1 | '2' = Komp 2 | '0' = Return | 't' = Tare");
+  Serial.println("  Perintah: '1' = Baterai | '2' = PCB | '0' = Return | 't' = Tare");
   Serial.println("====================================================");
 }
 
-void loop() {
-  // 1. Terima perintah dari Serial Monitor atau Raspberry Pi
-  if (Serial.available() > 0) {
-    char cmd = Serial.read();
-    if (cmd == '1') prosesPilah(1);
-    else if (cmd == '2') prosesPilah(2);
-    else if (cmd == '0') prosesPilah(0);
-    else if (cmd == 't' || cmd == 'T') {
-      Serial.println("[INFO] Melakukan Tare (nol-kan timbangan)...");
-      if (scale1.is_ready()) scale1.tare();
-      if (scale2.is_ready()) scale2.tare();
-    }
-  }
-
-  // 2. Baca jarak kedua Ultrasonik
+void kirimTelemetriSensor() {
+  // Baca jarak kedua Ultrasonik
   float j1 = bacaJarakCM(TRIG_1, ECHO_1);
   delay(40);
   float j2 = bacaJarakCM(TRIG_2, ECHO_2);
 
-  // 3. Baca berat kedua Load Cell (dalam gram)
+  // Baca berat kedua Load Cell (dalam gram)
   float berat1 = 0.0;
   float berat2 = 0.0;
   if (scale1.is_ready()) {
@@ -186,17 +189,51 @@ void loop() {
     if (berat2 < 0) berat2 = 0.0;
   }
 
-  // 4. Kirim status lengkap ke Serial Monitor / Raspberry Pi
+  // Kirim status lengkap ke Serial Monitor / Raspberry Pi
   Serial.print("DATA | K1: ");
-  Serial.print(j1, 1); Serial.print("cm, ");
+  if (j1 < 0) {
+    Serial.print("ERR [SENSOR_ERROR], ");
+  } else {
+    Serial.print(j1, 1); Serial.print("cm, ");
+  }
   Serial.print(berat1, 1); Serial.print("g");
   if (j1 > 0 && j1 <= BATAS_PENUH_CM) Serial.print(" [PENUH]");
 
   Serial.print("  ||  K2: ");
-  Serial.print(j2, 1); Serial.print("cm, ");
+  if (j2 < 0) {
+    Serial.print("ERR [SENSOR_ERROR], ");
+  } else {
+    Serial.print(j2, 1); Serial.print("cm, ");
+  }
   Serial.print(berat2, 1); Serial.print("g");
   if (j2 > 0 && j2 <= BATAS_PENUH_CM) Serial.print(" [PENUH]");
   Serial.println();
+}
 
-  delay(500);
+void loop() {
+  // 1. Terima perintah dari Serial Monitor atau Raspberry Pi secara instan (non-blocking)
+  while (Serial.available() > 0) {
+    char cmd = (char)Serial.read();
+    if (cmd == '\n' || cmd == '\r' || cmd == ' ') continue;
+
+    if (cmd == '1') {
+      prosesPilah(1);
+    } else if (cmd == '2') {
+      prosesPilah(2);
+    } else if (cmd == '0') {
+      prosesPilah(0);
+    } else if (cmd == 't' || cmd == 'T') {
+      Serial.println("[INFO] Melakukan Tare (nol-kan timbangan)...");
+      if (scale1.is_ready()) scale1.tare();
+      if (scale2.is_ready()) scale2.tare();
+      Serial.println("[INFO] Tare selesai.");
+    }
+  }
+
+  // 2. Kirim telemetri sensor tiap 500ms tanpa memblokir pembacaan Serial
+  unsigned long now = millis();
+  if (now - lastTelemetryMs >= TELEMETRY_INTERVAL_MS) {
+    lastTelemetryMs = now;
+    kirimTelemetriSensor();
+  }
 }

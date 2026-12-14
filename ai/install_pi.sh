@@ -24,9 +24,17 @@ echo "[3/4] Memperbarui pip dan memasang library inferensi..."
 
 mkdir -p "${SCRIPT_DIR}/models"
 
+if getent group dialout >/dev/null 2>&1 && ! id -nG "$USER" | grep -qw dialout; then
+  echo "Menambahkan user '$USER' ke grup 'dialout' untuk akses port USB Serial ESP32..."
+  sudo usermod -aG dialout "$USER" || true
+  echo "Catatan: logout/login SSH ulang setelah ini agar izin grup dialout aktif."
+fi
+
 echo "[4/4] Instalasi selesai!"
 echo ""
 echo "Cara menjalankan di Raspberry Pi:"
 echo "  1. Pastikan file model (best.onnx atau best.pt) ada di: ${SCRIPT_DIR}/models/"
-echo "  2. Aktifkan venv : source ai/.venv/bin/activate"
-echo "  3. Jalankan kamera: python3 ai/infer_pi.py --source 0 --headless"
+echo "  2. Sambungkan kabel USB dari ESP32 (pbl-if04) ke Raspberry Pi"
+echo "  3. Aktifkan venv : source ai/.venv/bin/activate"
+echo "  4. Jalankan kamera + kontrol ESP32: python3 ai/infer_pi.py --source 0 --headless"
+echo "     (atau tambah --no-serial jika ingin tes kamera tanpa ESP32)"
