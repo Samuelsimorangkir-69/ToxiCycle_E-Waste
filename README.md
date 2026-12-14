@@ -41,8 +41,9 @@ Untuk mencegah sabotase dari sampah non-elektronik (seperti botol plastik, kerta
 │   ├── fonts/        # File font lokal (Inter & Plus Jakarta Sans)
 │   ├── manifest.json # Konfigurasi PWA
 │   └── sw.js         # Service Worker PWA
-├── database/         # Dokumentasi & skema migrasi database (Supabase)
+├── database/         # Skema SQL Supabase (`schema.sql`, `seed.sql`) & dokumentasi database
 ├── ai/               # Paket AI Raspberry Pi (model 2 kompartemen, infer_pi.py, install_pi.sh)
+├── pbl-if04/         # Firmware ESP32 PlatformIO (2 Servo, 2 Ultrasonik HC-SR04, 2 Load Cell HX711)
 └── docs/             # Dokumen & aset referensi proyek
 ```
 
@@ -81,48 +82,112 @@ ai/
 
 Pilih salah satu metode berikut:
 
-**Opsi A — Upload langsung dari laptop ke Raspberry Pi via SSH (`scp` / `rsync`)**  
-> **Catatan:** Jalankan perintah ini di **Terminal laptop/Mac** (buka tab Terminal baru, **jangan** diketik di dalam terminal yang sedang login SSH ke Raspberry Pi).
+**Opsi A — Upload dari Windows (PowerShell / CMD) via SSH (`scp`)**
+> **Catatan:** Windows 10/11 sudah memiliki perintah `ssh` dan `scp` bawaan. Jalankan perintah berikut di **PowerShell / Command Prompt Windows** (bukan di dalam terminal yang sudah masuk ke SSH Raspberry Pi).
 
-```bash
-# Salin folder ai/ ke direktori home (~/) Raspberry Pi
-scp -r /Applications/XAMPP/xamppfiles/htdocs/ToxiCycle_E-Waste/ai <username_pi>@<ip_raspberry>:~/
+```powershell
+# 1. Masuk ke folder root proyek di Windows (sesuaikan lokasi folder Anda)
+cd C:\xampp\htdocs\ToxiCycle_E-Waste
+
+# 2. Salin folder ai\ ke direktori home (~/) Raspberry Pi
+scp -r .\ai <username_pi>@<ip_raspberry>:~/
 
 # Contoh:
-scp -r /Applications/XAMPP/xamppfiles/htdocs/ToxiCycle_E-Waste/ai pi@raspberrypi.local:~/
+scp -r .\ai pi@raspberrypi.local:~/
+# atau menggunakan IP Raspberry Pi:
+scp -r .\ai pi@192.168.1.25:~/
 ```
-*(Alternatif jika ingin sinkronisasi ulang hanya file yang berubah: `rsync -avz /Applications/XAMPP/xamppfiles/htdocs/ToxiCycle_E-Waste/ai <username_pi>@<ip_raspberry>:~/`)*
+*(Alternatif berbasis tampilan GUI di Windows: gunakan **WinSCP** dengan protokol `SFTP`, port `22`, lalu drag-and-drop folder `ai` ke `/home/<username_pi>/`.)*
 
-**Opsi B — Clone / Pull langsung lewat GitHub di Raspberry Pi**
+**Opsi B — Upload dari macOS / Linux via SSH (`scp` / `rsync`)**
+```bash
+scp -r /Applications/XAMPP/xamppfiles/htdocs/ToxiCycle_E-Waste/ai <username_pi>@<ip_raspberry>:~/
+```
+
+**Opsi C — Clone / Pull langsung lewat GitHub di Raspberry Pi**
 ```bash
 git clone <URL_REPOSITORY_GITHUB>
 # atau jika repository sudah ada di Raspberry Pi:
 git pull
 ```
 
-### 3. Cara Instalasi di Raspberry Pi
+### 3. Cara Instalasi AI di Raspberry Pi (Dari Windows via SSH)
 
-Masuk ke Raspberry Pi melalui SSH, lalu jalankan installer satu kali (membutuhkan koneksi internet):
+1. Dari **PowerShell / CMD Windows**, login SSH ke Raspberry Pi:
+   ```powershell
+   ssh <username_pi>@<ip_raspberry>
+   # Contoh: ssh pi@raspberrypi.local
+   ```
+2. Setelah masuk ke terminal Raspberry Pi, jalankan installer satu kali (butuh koneksi internet):
+   ```bash
+   cd ~/ai   # atau cd ~/ToxiCycle_E-Waste/ai jika memakai git clone
+   sed -i 's/\r$//' install_pi.sh
+   bash install_pi.sh
+   ```
+   > **Catatan:** Perintah `sed -i 's/\r$//' install_pi.sh` memastikan format baris file script tetap kompatibel dengan Linux jika file disalin dari Windows. Jika installer menambahkan user ke grup `dialout`, keluar (`exit`) lalu login `ssh` ulang sekali agar akses port USB Serial ESP32 aktif.
+
+Script `install_pi.sh` akan otomatis memasang paket sistem (`python3-venv`, `python3-pip`, `libgl1`, `libglib2.0-0`), membuat environment di `ai/.venv`, dan menginstall paket dari `requirements-pi.txt` (`ultralytics`, `onnxruntime`, `opencv-python-headless`, `pyserial`, `pyyaml`).
+
+### 4. Cara Upload Kode ESP32 (`pbl-if04`) dari Windows (VS Code + PlatformIO)
+
+Sebelum menyambungkan ESP32 ke Raspberry Pi, upload firmware dari folder [`pbl-if04/`](./pbl-if04) menggunakan laptop Windows:
+
+1. **Siapkan Perangkat Lunak di Windows:**
+   - Install **Visual Studio Code**.
+   - Buka tab Extensions (`Ctrl+Shift+X`), cari dan install **PlatformIO IDE**.
+   - Install driver USB-to-Serial ESP32 di Windows (**CP210x** untuk board `esp32doit-devkit-v1`, atau **CH340** sesuai chip board Anda) hingga port muncul sebagai `COMx` di *Device Manager → Ports (COM & LPT)*.
+2. **Buka Proyek ESP32 di VS Code:**
+   - Klik **File → Open Folder…**, lalu pilih langsung folder **`ToxiCycle_E-Waste\pbl-if04`** (bukan folder root, agar `platformio.ini` langsung terbaca).
+   - Tunggu PlatformIO selesai menyiapkan platform `espressif32` dan library `bogde/HX711@^0.7.5`.
+3. **Compile & Upload ke ESP32:**
+   - Sambungkan board ESP32 ke port USB laptop Windows.
+   - Klik ikon **Upload (`→`)** di bilah bawah PlatformIO, atau jalankan lewat terminal VS Code:
+     ```powershell
+     pio run -t upload
+     ```
+   - *(Jika muncul tulisan `Connecting........_____`, tekan dan tahan tombol **BOOT** pada ESP32 selama 1–2 detik hingga proses upload berjalan.)*
+4. **Uji via Serial Monitor (Opsional sebelum dipasang ke Raspberry Pi):**
+   - Klik ikon **Serial Monitor** di PlatformIO (pastikan baudrate **`115200`**) atau jalankan:
+     ```powershell
+     pio device monitor -b 115200
+     ```
+   - Pastikan muncul pesan `SELURUH SISTEM SIAP (ULTRASONIK + LOAD CELL + 2 SERVO)`. Anda bisa menguji manual dengan mengetik:
+     - `1` → uji gerak ke Kompartemen 1 (Baterai)
+     - `2` → uji gerak ke Kompartemen 2 (PCB)
+     - `0` → uji gerak ke Return Tray
+     - `t` → tare (nol-kan) Load Cell
+     - `s` → cek pembacaan sensor ultrasonik & berat saat itu juga
+5. **Pindahkan Kabel USB ESP32 ke Raspberry Pi:**
+   - Setelah upload berhasil, cabut ESP32 dari laptop Windows dan colokkan ke port USB **Raspberry Pi**.
+   - Cek di terminal SSH Raspberry Pi apakah port sudah terbaca:
+     ```bash
+     ls /dev/ttyUSB* /dev/ttyACM*
+     ```
+
+**Ringkasan Pin ESP32 (`pbl-if04/src/main.cpp`):**
+| Komponen | Pin ESP32 | Keterangan |
+| :--- | :--- | :--- |
+| Ultrasonik 1 (Kompartemen 1 - Baterai) | `TRIG = D13`, `ECHO = D14` | Batas penuh `<= 10.0 cm` |
+| Ultrasonik 2 (Kompartemen 2 - PCB) | `TRIG = D27`, `ECHO = D26` | Batas penuh `<= 10.0 cm` |
+| Load Cell 1 (HX711 - Baterai) | `DT = D32`, `SCK = D33` | Kalibrasi `420.0`, tare saat start |
+| Load Cell 2 (HX711 - PCB) | `DT = D19`, `SCK = D21` | Kalibrasi `420.0`, tare saat start |
+| Servo 1 (Pintu Penahan) | `PWM = D18` | `0°` tutup, `90°` buka |
+| Servo 2 (Seluncuran / Diverter) | `PWM = D25` | `35°` Komp 1, `90°` Return, `145°` Komp 2 |
+| Interval Kirim Telemetri | `120000 ms` (2 menit) | Mengirim baris `DATA \| K1: ... \|\| K2: ...` |
+
+### 5. Cara Menjalankan Deteksi AI & Sinkronisasi ESP32 (+ Supabase)
+
+Pastikan ESP32 sudah terhubung ke port USB Raspberry Pi (`115200` baud), lalu jalankan di terminal SSH Raspberry Pi:
 
 ```bash
-cd ~/ai   # atau cd ~/ToxiCycle_E-Waste/ai jika memakai git clone
-bash install_pi.sh
-```
-
-Script `install_pi.sh` akan otomatis memasang paket sistem (`python3-venv`, `python3-pip`, `libgl1`, `libglib2.0-0`), membuat environment di `ai/.venv`, dan menginstall paket dari `requirements-pi.txt`.
-
-### 4. Cara Menjalankan Deteksi AI & Sinkronisasi ESP32 (`pbl-if04`)
-
-Sambungkan ESP32 (yang sudah di-flash menggunakan `pbl-if04/src/main.cpp`) ke port USB Raspberry Pi (`115200` baud), aktifkan virtual environment, lalu jalankan skrip inferensi:
-
-```bash
+cd ~/ai
 source .venv/bin/activate
 
 # 1. Mode kamera + kontrol servo ESP32 otomatis (headless via SSH)
-python3 infer_pi.py --source 0 --headless
-
-# 2. Sekaligus tampilkan log telemetri Ultrasonik & Load Cell dari ESP32:
 python3 infer_pi.py --source 0 --headless --show-esp-log
+
+# 2. Mode penuh: kamera + ESP32 + kirim log deteksi & telemetri 2-menitan ke API Supabase
+python3 infer_pi.py --source 0 --headless --show-esp-log --api-url http://<IP_SERVER_NEXTJS>:3000/api/telemetry --device-key <TOXICYCLE_DEVICE_API_KEY>
 
 # 3. Mode uji kamera saja tanpa ESP32 terpasang:
 python3 infer_pi.py --source 0 --headless --no-serial
