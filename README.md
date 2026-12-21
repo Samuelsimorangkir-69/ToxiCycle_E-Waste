@@ -1,82 +1,139 @@
-# ♻️ ToxiCycle-IoT: Sistem Smart Drop-Box E-Waste Berbasis IoT & AI
+# ♻️ ToxiCycle-IoT: Sistem Smart Drop-Box E-Waste Berbasis IoT, AI, & Web Monitoring
 
-**ToxiCycle-IoT** adalah tempat sampah pintar (*smart drop-box*) untuk pemilahan sampah elektronik (*e-waste*) otomatis secara real-time, lengkap dengan website edukasi/pemanfaatan e-waste dan dashboard monitoring admin. Dikembangkan oleh tim **PBLIF3-PC04** (Teknik Informatika, Politeknik Negeri Batam).
+**ToxiCycle-IoT** adalah stasiun tempat sampah pintar (*smart drop-box*) untuk memilah sampah elektronik (*e-waste*) secara otomatis dan real-time. Sistem ini menggabungkan **AI Computer Vision** di Raspberry Pi 4, **Display Kiosk LCD 7-Inch**, **Aktuator & Sensor IoT** di ESP32, serta **Website Edukasi & Telemetri** berbasis Next.js + Supabase.
 
----
-
-## 🌐 Arsitektur Sistem
-
-1. **AI & Computer Vision (`ai/` — Raspberry Pi 4):** Membaca kamera tray (*USB Webcam / Pi Camera*), menjalankan model **YOLOv8n ONNX** (`416×416`), mengendalikan arah pemilahan ke ESP32 via Serial (`115200` baud), dan mengirim data ke API server.
-2. **IoT Controller (`pbl-if04/` — ESP32):** Menggerakkan 2 motor servo (pintu penahan & seluncuran diverter), membaca sensor **Ultrasonik HC-SR04**, dan menimbang berat via **Load Cell + HX711** (kirim telemetri tiap 2 menit).
-3. **Web App & API (`src/` — Next.js 16 + Supabase):**
-   - **Landing Page (`/`):** Edukasi alur masuk 2 kompartemen, tombol **Manfaatkan** (isi kebutuhan `unit`/`kg` & lokasi penjemputan → redirect WhatsApp), galeri **Inspirasi Pemanfaatan** (6 ide peningkat valuasi + modal tutorial **Mari buat**), dan pengalih tema gelap/terang.
-   - **Dashboard Admin (`/admin`, login di `/login`):** Monitoring telemetri, detail kompartemen, mitra daur ulang, perangkat keras, dan harga acuan.
-   - **Endpoint IoT (`/api/telemetry`):** Menerima event deteksi AI (`detection`) dan telemetri sensor (`telemetry`) ke **Supabase**.
+Dikembangkan oleh tim **PBLIF3-PC04** — Jurusan Teknik Informatika, Politeknik Negeri Batam.
 
 ---
 
-## 📊 Pemetaan Kategori & Logika Penolakan AI
+## 🔄 Alur Kerja Sistem (End-to-End)
 
-Model prototipe aktif (`ai/models/best.onnx`, **Precision 94.8%**, **Recall 86.5%**, **mAP50 95.6%**):
-
-| Kelas AI | Perintah Serial | Tujuan Aktuator | Keterangan |
-| :--- | :---: | :--- | :--- |
-| `0: Baterai` (`conf ≥ 0.50`) | `'1'` | **Kompartemen 1** (`KOMP_1`) | Baterai & Power Bank |
-| `1: PCB` (`conf ≥ 0.50`) | `'2'` | **Kompartemen 2** (`KOMP_2`) | Papan Sirkuit Cetak |
-| Benda asing / `conf < 0.50` | `'0'` | **Return Tray** (`RETURN_TRAY`) | Ditolak (`UNKNOWN / BUKAN E-WASTE`) |
-| Tray kosong (`IDLE`) | `-` | Standby | Servo diam menunggu objek |
+```text
+[Objek Masuk Tray]
+       │
+       ▼
+[Webcam USB Logitech C270 → Raspberry Pi 4 (ai/infer_pi.py)]
+  ├── Live video & status tampil real-time di LCD 7-Inch (http://127.0.0.1:8080)
+  └── Model YOLOv8n ONNX (416×416, ambang confidence ≥ 0.50):
+        ├── 0: Baterai   ──► Kirim '1' ke ESP32 ──► Kompartemen 1 (KOMP_1)
+        ├── 1: PCB       ──► Kirim '2' ke ESP32 ──► Kompartemen 2 (KOMP_2)
+        └── Benda asing / < 50% ──► Kirim '0' ke ESP32 ──► Return Tray
+       │
+       ▼
+[ESP32 (pbl-if04/src/main.cpp, Serial 115200 baud)]
+  ├── Servo 2 (D25) arahkan seluncuran (35° Komp 1 | 90° Return | 145° Komp 2)
+  ├── Servo 1 (D18) buka pintu penahan (90°) lalu tutup kembali (0°)
+  └── Baca Ultrasonik HC-SR04 & Load Cell HX711 tiap 3 menit (180 detik)
+       │
+       ▼
+[Next.js API (POST /api/telemetry) → Database Supabase]
+  ├── detection_events ──► Trigger SQL menambah total_units di compartments
+  └── telemetry_logs   ──► Trigger SQL memperbarui berat, jarak, & kapasitas
+```
 
 ---
 
-## 📁 Struktur Direktori Utama
+## ⚙️ Cara Kerja Sistem Secara Rinci
+
+### 1. Tahap Deteksi & Klasifikasi AI (Raspberry Pi 4 + Webcam)
+1. Saat **Raspberry Pi dicolokkan ke listrik**, service latar belakang `toxicycle-ai` ([`ai/setup_autostart_pi.sh`](./ai/setup_autostart_pi.sh)) berjalan otomatis dan Chromium mode layar penuh ([`ai/setup_kiosk_lcd.sh`](./ai/setup_kiosk_lcd.sh)) langsung menampilkan antarmuka **LCD 7-Inch** ([`ai/display.html`](./ai/display.html)) pada `http://127.0.0.1:8080`.
+2. Webcam **Logitech C270** terus menangkap gambar tray secara *asynchronous* pada thread terpisah (`AsyncCameraStream` ~25 FPS) agar live feed kamera di layar LCD tetap mulus saat AI menghitung maupun saat servo bergerak.
+3. Model **YOLOv8n ONNX (`416×416`)** di [`ai/infer_pi.py`](./ai/infer_pi.py) menganalisis frame dengan batas ambang **Confidence Threshold = `0.50` (50%)**:
+   - **Tray Kosong (`IDLE`):** Perubahan piksel kecil dan tidak ada objek → servo diam (*standby*).
+   - **`Baterai` (`conf ≥ 0.50`):** Status **`Diterima`**, `Klasifikasi: Elektronik`, `Kompartemen: 1`, Pi mengirim karakter **`'1'`** ke ESP32.
+   - **`PCB` (`conf ≥ 0.50`):** Status **`Diterima`**, `Klasifikasi: Elektronik`, `Kompartemen: 2`, Pi mengirim karakter **`'2'`** ke ESP32.
+   - **Benda non-elektronik / `conf < 0.50`:** Status **`Ditolak`**, Pi mengirim karakter **`'0'`** ke ESP32 (*Unknown Rejection System*).
+4. Untuk mencegah salah deteksi sesaat, objek harus terdeteksi konsisten selama **`5` frame berturut-turut** sebelum servo dipicu, lalu hasil **Diterima / Ditolak** dan pesan dampak lingkungannya ditahan di LCD selama `4.5` detik.
+
+### 2. Tahap Pemilahan Mekanik & Sensor IoT (ESP32)
+1. Firmware [`pbl-if04/src/main.cpp`](./pbl-if04/src/main.cpp) menerima perintah serial (`115200` baud) dari Raspberry Pi:
+   - **Cek Kapasitas Penuh:** Sebelum memilah ke Kompartemen 1 atau 2, sensor ultrasonik HC-SR04 mengecek jarak. Jika `<= 10.0 cm` (penuh), objek otomatis dialihkan ke **Return Tray (`0`)**.
+   - **Urutan 4 Langkah Servo:** (1) Servo 2 (`D25`) mengarahkan seluncuran ke tujuan (`35°` Komp 1 | `90°` Return Tray | `145°` Komp 2) → (2) Servo 1 (`D18`) membuka pintu penahan (`90°`) selama `1.2` detik → (3) Servo 1 menutup (`0°`) → (4) Servo 2 kembali siaga (`90°`) dan ESP32 mengirim **`[SELESAI]`**. *(Servo digerakkan satu per satu lalu di-`detach()` untuk mencegah lonjakan arus).*
+2. **Telemetri Hemat Database (Tiap 3 Menit):** Setiap `180.000 ms` (3 menit), ESP32 membaca kedua sensor **Ultrasonik HC-SR04** (jarak/persen terisi) dan kedua **Load Cell HX711** (berat dalam gram), lalu mengirim 1 baris `DATA | K1: ... || K2: ...` ke Raspberry Pi.
+
+### 3. Tahap Pengiriman Data & Penyimpanan Database (Next.js API → Supabase)
+1. Ketika terjadi deteksi final atau telemetri 3-menitan dari ESP32, `infer_pi.py` mengirim `POST` JSON ke [`src/app/api/telemetry/route.js`](./src/app/api/telemetry/route.js) dengan header `x-device-key`.
+2. Jika server Next.js sedang tidak aktif, mode *offline-safe* tetap menjaga kamera dan servo berjalan normal tanpa macet.
+3. Saat diterima API, data disimpan ke **Supabase** ([`database/setup_all.sql`](./database/setup_all.sql)):
+   - `detection_events` memicu trigger SQL `trg_sync_units_after_detection` untuk menambah `total_units` di `compartments`.
+   - `telemetry_logs` memicu trigger SQL `trg_sync_compartment_after_telemetry` untuk memperbarui `ultrasonic_cm`, `capacity_percent`, `weight_kg`, dan status node di `compartments` & `stations`.
+
+### 4. Website Publik & Admin (Next.js 16)
+- **Landing Page (`/` — [`LandingPage.jsx`](./src/frontend/components/LandingPage.jsx)):** Menampilkan alur masuk 2 kompartemen (**Baterai** & **PCB**), tombol **Manfaatkan** (isi kebutuhan `unit`/`kg` & lokasi penjemputan → redirect WhatsApp Admin), serta galeri **Inspirasi Pemanfaatan** + tutorial modal **Mari buat** untuk 6 ide peningkat valuasi.
+- **Dashboard Admin (`/admin`, login di `/login`):** Antarmuka monitoring telemetri, kompartemen, mitra daur ulang, perangkat keras, dan harga acuan *(catatan: tampilan halaman `/admin` saat ini masih memakai data contoh/lokal, sedangkan data live dari hardware sudah langsung tersimpan di Supabase melalui `/api/telemetry`)*.
+
+---
+
+## 🧩 Komponen Utama Proyek
+
+1. **Raspberry Pi 4 — AI Vision & LCD Kiosk (`ai/`):**
+   - `infer_pi.py`: Membaca webcam secara *asynchronous* (~25 FPS) menggunakan `AsyncCameraStream`, menjalankan model `models/best.onnx` (**mAP50 95.6%**, **Precision 94.8%**, **Recall 86.5%**), mengendalikan ESP32 via Serial (`115200` baud), mengirim log ke `/api/telemetry`, sekaligus menyajikan server display lokal di port `8080`.
+   - `display.html`: Antarmuka layar **LCD 7-Inch** yang menampilkan kamera live, status `Diterima` / `Ditolak`, `Klasifikasi`, `Jenis Sampah`, `Kompartemen`, dan pesan dampak lingkungan.
+   - `setup_autostart_pi.sh` & `setup_kiosk_lcd.sh`: Menjalankan AI (`toxicycle-ai.service`) dan Chromium mode layar penuh otomatis saat Raspberry Pi dinyalakan.
+
+2. **ESP32 — Kontrol Servo & Sensor (`pbl-if04/`):**
+   - `src/main.cpp`: Menggerakkan 2 motor servo secara bergantian (anti-lonjakan arus), mengecek batas penuh kompartemen (`<= 10.0 cm`) sebelum menjatuhkan barang, serta mengirim pembacaan jarak & berat tiap **3 menit (`180000 ms`)**.
+
+3. **Website Next.js & Database Supabase (`src/`, `database/`):**
+   - **Landing Page (`/`):** Halaman publik untuk mengenalkan sistem 2 kompartemen (*Baterai* & *PCB*), tombol **Manfaatkan** (form kebutuhan `unit`/`kg` & lokasi penjemputan → redirect WhatsApp), serta galeri **Inspirasi Pemanfaatan** dengan tutorial modal **Mari buat**.
+   - **Endpoint IoT (`/api/telemetry`):** Menerima event deteksi dan telemetri sensor dari Raspberry Pi menggunakan header `x-device-key` dan menyimpannya ke PostgreSQL **Supabase** (`database/setup_all.sql`).
+   - **Dashboard Admin (`/admin`, login di `/login`):** Panel monitoring admin (telemetri, detail kompartemen, mitra daur ulang, perangkat keras, dan harga acuan).
+
+---
+
+## 📁 Struktur Direktori
 
 ```text
 ToxiCycle_E-Waste/
 ├── src/                  # Next.js App Router (Landing Page, Admin Dashboard, /api/telemetry)
 ├── database/             # SQL Supabase (setup_all.sql, schema.sql, seed.sql)
-├── ai/                   # Paket siap pakai untuk Raspberry Pi (infer_pi.py, install_pi.sh, run_full_pi.sh, models/)
+├── ai/                   # Paket Raspberry Pi (infer_pi.py, display.html, installer & autostart)
 ├── pbl-if04/             # Firmware ESP32 PlatformIO (src/main.cpp)
-├── toxicycle-ai-vision/  # Workspace training dataset YOLOv8 lokal
-├── public/               # Aset gambar, font lokal, & konfigurasi PWA
+├── toxicycle-ai-vision/  # Workspace terpisah untuk training dataset YOLOv8
+├── public/               # Aset gambar landing page, brand, font lokal, & PWA
+├── start-server.bat      # Launcher cepat server Next.js LAN mode di Windows
 └── .env.example          # Template konfigurasi environment
 ```
 
 ---
 
-## 🚀 Panduan Setup Cepat (Dari Nol Sampai Jalan)
+## 🚀 Panduan Setup & Menjalankan
 
-### 1. Setup Database Supabase & Web Next.js (Laptop)
+### 1. Setup Database Supabase & Server Web (Laptop Windows)
 
-1. **Install dependensi & buat `.env.local`:**
+1. **Install dependensi & siapkan `.env.local`:**
    ```powershell
    npm install
    copy .env.example .env.local
    ```
-2. **Isi `.env.local`:**
-   - `NEXT_PUBLIC_SUPABASE_URL`: URL utama project Supabase (`https://<project-ref>.supabase.co`, **tanpa** `/rest/v1/`)
-   - `NEXT_PUBLIC_SUPABASE_ANON_KEY`: *Publishable / Anon Key*
-   - `SUPABASE_SERVICE_ROLE_KEY`: *Secret / Service Role Key*
-   - `TOXICYCLE_DEVICE_API_KEY`: Kunci rahasia perangkat (harus sama dengan yang dipakai di Raspberry Pi)
-   - `NEXT_PUBLIC_WHATSAPP_ADMIN`: Nomor WhatsApp admin untuk tombol **Manfaatkan** (format `628...`)
-3. **Buat tabel & data awal di Supabase (1x saja):**
-   - Buka **Supabase Dashboard → SQL Editor → New Query**.
-   - Salin seluruh isi [`database/setup_all.sql`](./database/setup_all.sql), tempel, lalu klik **Run** hingga muncul *Success*.
-4. **Jalankan server Next.js (mode LAN agar bisa diakses Raspberry Pi):**
+   Isi `.env.local` dengan `NEXT_PUBLIC_SUPABASE_URL` (`https://<ref>.supabase.co`, tanpa `/rest/v1/`), `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `TOXICYCLE_DEVICE_API_KEY`, dan `NEXT_PUBLIC_WHATSAPP_ADMIN`.
+
+2. **Buat seluruh tabel & data awal (1x saja):**
+   Buka **Supabase Dashboard → SQL Editor → New Query**, tempel isi [`database/setup_all.sql`](./database/setup_all.sql), lalu klik **Run**.
+
+3. **Buka port `3000` di Windows Firewall (1x saja, PowerShell Administrator):**
+   ```powershell
+   New-NetFirewallRule -DisplayName "ToxiCycle NextJS 3000" -Direction Inbound -LocalPort 3000 -Protocol TCP -Action Allow
+   ```
+
+4. **Jalankan server web LAN mode:**
+   Klik 2x [`start-server.bat`](./start-server.bat) atau jalankan di PowerShell:
    ```powershell
    npm run dev:lan
    ```
-   *(Server berjalan di port `3000`. Jika muncul pop-up Windows Firewall, klik **Allow**).*
 
 ---
 
-### 2. Upload Firmware ke ESP32 (`pbl-if04/`)
+### 2. Upload Firmware ESP32 (`pbl-if04/`)
 
-1. Buka folder **`ToxiCycle_E-Waste\pbl-if04`** di **VS Code** yang sudah terpasang ekstensi **PlatformIO IDE**.
-2. Colokkan ESP32 ke USB laptop → klik **Upload** (atau `pio run -t upload`). *(Jika muncul `Connecting........_____`, tahan tombol **BOOT** di ESP32 1–2 detik).*
-3. Cabut ESP32 dari laptop lalu colokkan ke port USB **Raspberry Pi**.
+1. Colokkan ESP32 ke USB laptop, buka folder `pbl-if04/` di VS Code + PlatformIO (atau terminal), lalu jalankan:
+   ```powershell
+   pio run -d pbl-if04 -t upload
+   ```
+2. Cabut ESP32 dari laptop dan colokkan ke port USB **Raspberry Pi** *(pastikan catu daya servo memakai adaptor 5V eksternal terpisah agar USB Raspberry Pi tidak drop)*.
 
 <details>
-<summary>Ringkasan Pin ESP32 (pbl-if04/src/main.cpp)</summary>
+<summary>Ringkasan Pinout ESP32 (pbl-if04/src/main.cpp)</summary>
 
 | Komponen | Pin ESP32 | Keterangan |
 | :--- | :--- | :--- |
@@ -91,71 +148,41 @@ ToxiCycle_E-Waste/
 
 ---
 
-### 3. Upload & Install Modul AI di Raspberry Pi (`ai/`)
+### 3. Deploy & Auto-Start di Raspberry Pi (`ai/`)
 
-1. **Dari PowerShell Windows**, kirim folder `ai/` ke direktori home Raspberry Pi:
+1. **Kirim folder `ai/` dari PowerShell Windows ke Raspberry Pi:**
    ```powershell
-   scp -r .\ai <username_pi>@<ip_raspberry>:~/
-   # Contoh: scp -r .\ai admin@172.20.10.3:~/
+   scp -r .\ai admin@<IP_RASPBERRY>:~/
    ```
-2. **Masuk SSH ke Raspberry Pi** dan jalankan installer (1x saja, butuh internet):
+2. **Install environment AI (1x saja di SSH Raspberry Pi):**
    ```bash
-   ssh <username_pi>@<ip_raspberry>
    cd ~/ai
-   sed -i 's/\r$//' install_pi.sh run_full_pi.sh
+   sed -i 's/\r$//' install_pi.sh run_full_pi.sh setup_autostart_pi.sh setup_kiosk_lcd.sh
    bash install_pi.sh
    ```
-   *(Installer memakai **PyTorch CPU-only** dan `--no-cache-dir` agar hemat penyimpanan SD Card, sekaligus mendaftarkan user ke grup `dialout`).*
-3. Tambahkan akses grup serial & kamera lalu login ulang SSH:
+3. **Aktifkan Auto-Start AI & Display Kiosk LCD 7-Inch (1x saja):**
    ```bash
-   sudo usermod -aG dialout,video $USER
-   exit
+   bash setup_autostart_pi.sh
+   bash setup_kiosk_lcd.sh
    ```
+   > **Aturan IP Server:** Jika IP laptop berubah, edit `TOXICYCLE_API_URL` di `~/ai/.env.pi` lalu jalankan `sudo systemctl restart toxicycle-ai`.
+
+4. **Akses Display LCD:**
+   - **Di LCD 7-Inch Raspberry Pi:** Terbuka otomatis layar penuh di `http://127.0.0.1:8080`.
+   - **Dari browser laptop:** Buka `http://<IP_RASPBERRY>:8080`.
 
 ---
 
-### 4. Menjalankan Sistem (Mode Lengkap)
+## 🛠️ Perintah Operasional & Troubleshooting
 
-1. Pastikan di **Laptop** sudah berjalan: `npm run dev:lan`
-2. Pastikan di [`ai/run_full_pi.sh`](./ai/run_full_pi.sh) nilai `API_URL` (`http://<IP_LAPTOP>:3000/api/telemetry`) dan `DEVICE_KEY` sudah sesuai dengan `.env.local` laptop.
-3. Di **SSH Raspberry Pi**, jalankan satu perintah:
-   ```bash
-   bash ~/ai/run_full_pi.sh
-   ```
-   *(Atau ganti index kamera jika bukan `0`, misal: `bash ~/ai/run_full_pi.sh 1`).*
-
-<details>
-<summary>Opsi Perintah Manual infer_pi.py (Tes Kamera / Tanpa Server / 1 Foto)</summary>
-
-```bash
-cd ~/ai
-source .venv/bin/activate
-
-# 1. Kamera + ESP32 saja (tanpa kirim ke API server)
-python3 infer_pi.py --source 0 --headless --show-esp-log
-
-# 2. Tes kamera saja tanpa ESP32
-python3 infer_pi.py --source 0 --headless --no-serial
-
-# 3. Jika memakai Pi Camera CSI di Raspberry Pi OS terbaru
-libcamerify python3 infer_pi.py --source 0 --headless
-
-# 4. Uji coba 1 file foto
-python3 infer_pi.py --source contoh_baterai.jpg --conf 0.50
-```
-
-</details>
-
----
-
-## 🛠️ Troubleshooting Cepat
-
-| Masalah | Penyebab & Solusi |
+| Kebutuhan / Kendala | Perintah / Solusi |
 | :--- | :--- |
-| `No space left on device` saat install di Pi | Bersihkan cache dengan `rm -rf ~/.cache/pip /tmp/pip-* && sudo apt-get clean`, cek sisa disk `df -h`, lalu pakai [`ai/install_pi.sh`](./ai/install_pi.sh) terbaru (PyTorch CPU-only + `--no-cache-dir`). |
-| `Permission denied: '/dev/ttyUSB0'` | User belum masuk grup `dialout`. Jalankan `sudo usermod -aG dialout $USER`, lalu `exit` dan login SSH ulang. |
-| `Gagal membuka kamera/sumber video: 0` | Cek `ls -l /dev/video*` dan `sudo fuser -v /dev/video0` (pastikan tidak dipakai proses lain), pastikan user masuk grup `video`, atau ganti index ke `--source 1`. |
-| `Could not find the table 'public.stations'` | SQL di [`database/setup_all.sql`](./database/setup_all.sql) belum dijalankan di **Supabase SQL Editor**. |
+| Lihat log AI & ESP32 live di Pi | `journalctl -u toxicycle-ai -f` |
+| Cek status / restart service di Pi | `sudo systemctl status toxicycle-ai` / `sudo systemctl restart toxicycle-ai` |
+| Uji koneksi Pi → Laptop API | `curl -i http://<IP_LAPTOP>:3000/api/telemetry` |
+| `No space left on device` saat install | `rm -rf ~/.cache/pip /tmp/pip-* && sudo apt-get clean` lalu jalankan `bash install_pi.sh` |
+| `Permission denied: '/dev/ttyUSB0'` | `sudo usermod -aG dialout,video $USER` lalu logout & login SSH ulang |
+| Kamera tidak terdeteksi / putus (`errno=19`) | Cek `lsusb` & `v4l2-ctl --list-devices`; pastikan servo tidak menarik daya dari USB Raspberry Pi |
 
 ---
 

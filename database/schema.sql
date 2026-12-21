@@ -15,7 +15,7 @@ create table if not exists public.stations (
   code text unique not null,
   name text not null check (char_length(name) between 3 and 20 and name ~ '^[A-Za-z ]+$'),
   location text not null default 'Politeknik Negeri Batam',
-  telemetry_interval_sec integer not null default 120 check (telemetry_interval_sec between 5 and 3600),
+  telemetry_interval_sec integer not null default 180 check (telemetry_interval_sec between 5 and 3600),
   ai_rejection_threshold numeric(4, 2) not null default 0.50 check (ai_rejection_threshold = 0.50),
   rpi_status text not null default 'ONLINE' check (rpi_status in ('ONLINE', 'OFFLINE', 'DEGRADED')),
   esp32_status text not null default 'ONLINE' check (esp32_status in ('ONLINE', 'OFFLINE', 'ERROR')),
@@ -51,7 +51,7 @@ create table if not exists public.compartments (
 create index if not exists idx_compartments_station on public.compartments(station_id, slot_number);
 
 -- ----------------------------------------------------------------------------
--- 3. TABEL TELEMETRY_LOGS (Histori Sensor HC-SR04 & Load Cell HX711 tiap 2 menit)
+-- 3. TABEL TELEMETRY_LOGS (Histori Sensor HC-SR04 & Load Cell HX711 tiap 3 menit)
 --    ultrasonic_cm bernilai NULL jika sensor_status = 'SENSOR_ERROR'
 -- ----------------------------------------------------------------------------
 create table if not exists public.telemetry_logs (

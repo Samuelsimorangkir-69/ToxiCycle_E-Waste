@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ToxiCycle IoT — Display 7" Smart Drop-Box</title>
+  <style>
+    :root {
+      --bg: #f3f5f4;
+      --surface: #ffffff;
+      --surface-muted: #e5e7eb;
+      --border: #d1d5db;
+      --camera-border: #0ea5e9;
+      --text: #111827;
+      --text-secondary: #4b5563;
+      --text-muted: #6b7280;
+      --green: #15803d;
+      --green-bg: #dcfce7;
+      --green-border: #86efac;
+      --red: #dc2626;
+      --red-bg: #fee2e2;
+      --red-border: #fca5a5;
+      --amber: #d97706;
+      --amber-bg: #fef3c7;
+      --amber-border: #fcd34d;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: var(--bg);
+      color: var(--text);
+    }
+
+    .kiosk-shell {
+      width: 100vw;
+      height: 100vh;
+      padding: clamp(12px, 2.2vh, 22px);
+      display: flex;
+      align-items: stretch;
+      justify-content: center;
+    }
+
+    .display-card {
+      width: 100%;
+      height: 100%;
+      max-width: 1200px;
+      background-color: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: clamp(14px, 2.4vh, 26px);
+      display: grid;
+      grid-template-rows: 1fr auto;
+      gap: clamp(10px, 1.8vh, 18px);
+      box-shadow: 0 8px 24px rgba(17, 24, 39, 0.06);
+    }
+
+    /* Baris Utama: Kiri (Kamera + Diterima/Ditolak), Kanan (ToxiCycle IoT + Detail) */
+    .main-grid {
+      display: grid;
+      grid-template-columns: minmax(260px, 46%) minmax(0, 54%);
+      gap: clamp(14px, 2.5vw, 28px);
+      min-height: 0;
+    }
+
+    .left-col {
+      display: flex;
+      flex-direction: column;
+      gap: clamp(10px, 1.8vh, 16px);
+      min-height: 0;
+    }
+
+    .camera-box {
+      position: relative;
+      flex: 1;
+      min-height: 0;
+      background-color: #111827;
+      border: 3px solid var(--camera-border);
+      border-radius: 12px;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: border-color 220ms ease;
+    }
+
+    .camera-box.is-valid {
+      border-color: var(--green);
+    }
+
+    .camera-box.is-reject {
+      border-color: var(--red);
+    }
+
+    .camera-feed {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .camera-placeholder {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      color: #e5e7eb;
+      font-size: clamp(15px, 2.2vw, 20px);
+      font-weight: 600;
+      background: #1f2937;
+    }
+
+    .camera-placeholder.hidden {
+      display: none;
+    }
+
+    .camera-tag {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      padding: 4px 10px;
+      border-radius: 8px;
+      background: rgba(17, 24, 39, 0.78);
+      color: #f9fafb;
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+    }
+
+    /* Kotak Status di Bawah Kamera ("Diterima" / "Ditolak" / "Siaga") */
+    .status-pill {
+      height: clamp(46px, 9vh, 62px);
+      border-radius: 10px;
+      background-color: var(--surface-muted);
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      font-size: clamp(18px, 2.6vw, 24px);
+      font-weight: 700;
+      color: var(--text);
+      transition: background-color 220ms ease, color 220ms ease, border-color 220ms ease;
+    }
+
+    .status-pill.is-valid {
+      background-color: var(--green-bg);
+      border-color: var(--green-border);
+      color: var(--green);
+    }
+
+    .status-pill.is-reject {
+      background-color: var(--red-bg);
+      border-color: var(--red-border);
+      color: var(--red);
+    }
+
+    .status-pill.is-idle {
+      background-color: #f3f4f6;
+      border-color: var(--border);
+      color: var(--text-secondary);
+    }
+
+    /* Kolom Kanan: Judul & Klasifikasi */
+    .right-col {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      min-height: 0;
+      padding: 4px 0;
+    }
+
+    .brand-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding-bottom: clamp(8px, 1.5vh, 14px);
+      border-bottom: 1px solid #e5e7eb;
+    }
+
+    .brand-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-badge {
+      width: clamp(34px, 5vh, 44px);
+      height: clamp(34px, 5vh, 44px);
+      border-radius: 10px;
+      background-color: var(--green);
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      font-size: clamp(22px, 3.4vw, 34px);
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: var(--text);
+      line-height: 1.1;
+    }
+
+    .live-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 10px;
+      border-radius: 9999px;
+      background-color: var(--green-bg);
+      color: var(--green);
+      font-size: 12px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .live-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 9999px;
+      background-color: var(--green);
+    }
+
+    .info-list {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: clamp(10px, 2.2vh, 20px);
+      margin: auto 0;
+    }
+
+    .info-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+      padding: clamp(8px, 1.5vh, 14px) clamp(12px, 1.6vw, 18px);
+      background-color: #f9fafb;
+      border: 1px solid #e5e7eb;
+      border-radius: 10px;
+    }
+
+    .info-label {
+      font-size: clamp(15px, 2vw, 20px);
+      font-weight: 500;
+      color: var(--text-secondary);
+      white-space: nowrap;
+    }
+
+    .info-value {
+      font-size: clamp(17px, 2.3vw, 23px);
+      font-weight: 700;
+      color: var(--text);
+      text-align: right;
+    }
+
+    .info-value.is-valid {
+      color: var(--green);
+    }
+
+    .info-value.is-reject {
+      color: var(--red);
+    }
+
+    .meta-strip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: clamp(12px, 1.5vw, 14px);
+      color: var(--text-muted);
+      padding-top: 6px;
+    }
+
+    /* Kotak Pesan Dampak Lingkungan di Bawah */
+    .message-box {
+      padding: clamp(10px, 1.8vh, 16px) clamp(14px, 2vw, 20px);
+      border-radius: 12px;
+      background-color: #f9fafb;
+      border: 1px solid #e5e7eb;
+      border-left: 5px solid var(--green);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .message-box.is-reject {
+      border-left-color: var(--red);
+      background-color: #fef2f2;
+    }
+
+    .message-box.is-idle {
+      border-left-color: var(--camera-border);
+    }
+
+    .message-text {
+      font-size: clamp(14px, 1.9vw, 18px);
+      font-weight: 500;
+      line-height: 1.45;
+      color: var(--text);
+    }
+
+    @media (max-width: 640px) {
+      .main-grid {
+        grid-template-columns: 1fr;
+      }
+      .camera-box {
+        min-height: 190px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="kiosk-shell">
+    <main class="display-card">
+      <div class="main-grid">
+        <!-- Kolom Kiri: Kamera + Status Diterima/Ditolak -->
+        <section class="left-col" aria-label="Kamera dan Status Pemilahan">
+          <div id="camera-box" class="camera-box">
+            <img
+              id="camera-stream"
+              src="/video_feed"
+              alt="Kamera Deteksi E-Waste"
+              class="camera-feed"
+            />
+            <div id="camera-placeholder" class="camera-placeholder hidden">
+              <span>Kamera</span>
+              <small style="font-size: 13px; color: #9ca3af;">Menghubungkan aliran video...</small>
+            </div>
+            <span class="camera-tag" id="camera-tag">Kamera Live</span>
+          </div>
+
+          <div id="status-pill" class="status-pill is-idle" role="status" aria-live="polite">
+            <span id="status-text">Menunggu Objek</span>
+          </div>
+        </section>
+
+        <!-- Kolom Kanan: ToxiCycle IoT + Detail Klasifikasi -->
+        <section class="right-col" aria-label="Informasi Klasifikasi E-Waste">
+          <header class="brand-header">
+            <div class="brand-left">
+              <div class="brand-badge" aria-hidden="true">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M7 19H4.815a1.83 1.83 0 0 1-1.57-.881 1.785 1.785 0 0 1-.004-1.784L7.196 9.5" />
+                  <path d="M11 19h8.2a1.8 1.8 0 0 0 1.57-.88 1.78 1.78 0 0 0 .005-1.78L17.1 9.5" />
+                  <path d="M13 3.99a1.8 1.8 0 0 0-2 0l-3.9 6.7a1.8 1.8 0 0 0 0 1.8l2.5 4.3" />
+                  <circle cx="12" cy="12" r="2.5" />
+                </svg>
+              </div>
+              <h1 class="brand-title">ToxiCycle IoT</h1>
+            </div>
+
+            <span class="live-badge" id="live-badge">
+              <span class="live-dot"></span>
+              <span id="live-label">AI Aktif</span>
+            </span>
+          </header>
+
+          <div class="info-list">
+            <div class="info-row">
+              <span class="info-label">Klasifikasi :</span>
+              <span class="info-value" id="val-klasifikasi">Menunggu</span>
+            </div>
+
+            <div class="info-row">
+              <span class="info-label">Jenis Sampah :</span>
+              <span class="info-value" id="val-jenis">—</span>
+            </div>
+
+            <div class="info-row">
+              <span class="info-label">Kompartemen :</span>
+              <span class="info-value" id="val-kompartemen">—</span>
+            </div>
+          </div>
+
+          <div class="meta-strip">
+            <span id="meta-confidence">Keyakinan AI: —</span>
+            <span id="meta-station">Stasiun: TC-PBL-01</span>
+          </div>
+        </section>
+      </div>
+
+      <!-- Bawah: Pesan Dampak Lingkungan & Edukasi -->
+      <section id="message-box" class="message-box is-idle" aria-live="polite">
+        <p id="message-text" class="message-text">
+          Letakkan sampah elektronik (Baterai atau PCB) di area kamera untuk dikenali dan dipilah otomatis.
+        </p>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const camImg = document.getElementById('camera-stream');
+    const camPlaceholder = document.getElementById('camera-placeholder');
+    const cameraBox = document.getElementById('camera-box');
+    const cameraTag = document.getElementById('camera-tag');
+    const statusPill = document.getElementById('status-pill');
+    const statusText = document.getElementById('status-text');
+    const valKlasifikasi = document.getElementById('val-klasifikasi');
+    const valJenis = document.getElementById('val-jenis');
+    const valKompartemen = document.getElementById('val-kompartemen');
+    const metaConfidence = document.getElementById('meta-confidence');
+    const metaStation = document.getElementById('meta-station');
+    const messageBox = document.getElementById('message-box');
+    const messageText = document.getElementById('message-text');
+    const liveLabel = document.getElementById('live-label');
+
+    camImg.addEventListener('error', () => {
+      camPlaceholder.classList.remove('hidden');
+      setTimeout(() => {
+        camImg.src = '/video_feed?t=' + Date.now();
+      }, 2500);
+    });
+
+    camImg.addEventListener('load', () => {
+      camPlaceholder.classList.add('hidden');
+    });
+
+    function applyState(data) {
+      const state = data.status || 'IDLE';
+      const toneClass = state === 'VALID' ? 'is-valid' : state === 'REJECT' ? 'is-reject' : 'is-idle';
+
+      cameraBox.className = 'camera-box ' + toneClass;
+      statusPill.className = 'status-pill ' + toneClass;
+      messageBox.className = 'message-box ' + toneClass;
+
+      statusText.textContent = data.accepted_text || 'Menunggu Objek';
+      valKlasifikasi.textContent = data.classification || 'Menunggu';
+      valJenis.textContent = data.waste_type || '—';
+      valKompartemen.textContent = data.compartment || '—';
+
+      valKlasifikasi.className = 'info-value ' + (state === 'VALID' ? 'is-valid' : state === 'REJECT' ? 'is-reject' : '');
+      valJenis.className = 'info-value ' + (state === 'VALID' ? 'is-valid' : '');
+      valKompartemen.className = 'info-value ' + (state === 'VALID' ? 'is-valid' : state === 'REJECT' ? 'is-reject' : '');
+
+      const confPct = typeof data.confidence === 'number' && data.confidence > 0
+        ? (data.confidence * 100).toFixed(1) + '%'
+        : '—';
+      metaConfidence.textContent = 'Keyakinan AI: ' + confPct;
+      metaStation.textContent = 'Stasiun: ' + (data.station_code || 'TC-PBL-01') + (data.esp32_connected ? ' · ESP32 Aktif' : '');
+      messageText.textContent = data.message || '';
+
+      if (state === 'VALID') {
+        cameraTag.textContent = 'Terdeteksi: ' + (data.waste_type || 'E-Waste');
+      } else if (state === 'REJECT') {
+        cameraTag.textContent = 'Bukan E-Waste';
+      } else {
+        cameraTag.textContent = 'Kamera Siaga';
+      }
+
+      liveLabel.textContent = 'AI Aktif';
+    }
+
+    async function pollStatus() {
+      try {
+        const res = await fetch('/api/status', { cache: 'no-store' });
+        if (res.ok) {
+          const data = await res.json();
+          applyState(data);
+        }
+      } catch (err) {
+        liveLabel.textContent = 'Menghubungkan...';
+      }
+    }
+
+    pollStatus();
+    setInterval(pollStatus, 350);
+  </script>
+</body>
+</html>

@@ -3,13 +3,13 @@
 -- Jalankan setelah database/schema.sql di Supabase SQL Editor
 -- ============================================================================
 
--- 1. Stasiun Drop-Box Utama (Interval transmisi = 120 detik / 2 menit)
+-- 1. Stasiun Drop-Box Utama (Interval transmisi = 180 detik / 3 menit)
 insert into public.stations (code, name, location, telemetry_interval_sec, ai_rejection_threshold)
 values (
   'TC-PBL-01',
   'ToxiCycle Station',
   'Politeknik Negeri Batam - Gedung Utama',
-  120,
+  180,
   0.50
 )
 on conflict (code) do nothing;
