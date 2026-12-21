@@ -18,9 +18,10 @@ fi
 echo "[2/4] Membuat virtual environment di ${VENV_DIR}..."
 python3 -m venv "${VENV_DIR}"
 
-echo "[3/4] Memperbarui pip dan memasang library inferensi..."
-"${VENV_DIR}/bin/pip" install --upgrade pip
-"${VENV_DIR}/bin/pip" install -r "${SCRIPT_DIR}/requirements-pi.txt"
+echo "[3/4] Memperbarui pip dan memasang PyTorch CPU-only + library inferensi..."
+"${VENV_DIR}/bin/pip" install --no-cache-dir --upgrade pip
+"${VENV_DIR}/bin/pip" install --no-cache-dir torch torchvision --index-url https://download.pytorch.org/whl/cpu
+"${VENV_DIR}/bin/pip" install --no-cache-dir -r "${SCRIPT_DIR}/requirements-pi.txt"
 
 mkdir -p "${SCRIPT_DIR}/models"
 

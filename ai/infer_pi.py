@@ -304,6 +304,23 @@ def run_image_inference(model, image_path, conf_threshold, imgsz, esp_bridge=Non
     return decision
 
 
+def open_video_capture(source):
+    """Open webcam/video source, preferring V4L2 on Linux for USB webcams like Logitech C270."""
+    if str(source).isdigit():
+        cam_idx = int(source)
+        v4l2_backend = getattr(cv2, "CAP_V4L2", None)
+        if v4l2_backend is not None:
+            cap = cv2.VideoCapture(cam_idx, v4l2_backend)
+            if cap.isOpened():
+                cap.set(cv2.CAP_PROP_FOURCC, cv2.VideoWriter_fourcc(*"MJPG"))
+                cap.set(cv2.CAP_PROP_FRAME_WIDTH, 640)
+                cap.set(cv2.CAP_PROP_FRAME_HEIGHT, 480)
+                return cap
+            cap.release()
+        return cv2.VideoCapture(cam_idx)
+    return cv2.VideoCapture(source)
+
+
 def run_camera_inference(
     model,
     source,
@@ -320,8 +337,7 @@ def run_camera_inference(
     device_key="",
     station_code="TC-PBL-01",
 ):
-    cap_source = int(source) if str(source).isdigit() else source
-    cap = cv2.VideoCapture(cap_source)
+    cap = open_video_capture(source)
     if not cap.isOpened():
         raise RuntimeError(f"Gagal membuka kamera/sumber video: {source}")
 
