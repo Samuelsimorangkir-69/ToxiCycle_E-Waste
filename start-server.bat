@@ -1,8 +1,12 @@
 @echo off
 cd /d "%~dp0"
-echo === ToxiCycle-IoT Web & Telemetry Server (LAN Mode) ===
-if not exist ".next" (
-  echo Membangun aplikasi Next.js terlebih dahulu...
+echo === ToxiCycle-IoT Web ^& Telemetry Server (LAN Mode) ===
+if exist ".next\dev" (
+  echo Membersihkan cache dev lama...
+  rmdir /s /q ".next"
+)
+if not exist ".next\BUILD_ID" (
+  echo Membangun aplikasi Next.js...
   call npm run build
 )
 echo Menyalakan server di http://0.0.0.0:3000 ...
