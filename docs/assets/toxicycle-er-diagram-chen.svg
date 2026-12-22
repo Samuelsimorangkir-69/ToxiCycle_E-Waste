@@ -1,0 +1,302 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="2280" height="1480" viewBox="0 0 2280 1480">
+  <style>
+    text { font-family: "Segoe UI", "Inter", Arial, sans-serif; }
+  </style>
+  <rect x="0" y="0" width="2280" height="1480" fill="#ffffff" />
+  <rect x="10" y="10" width="2260" height="1460" fill="none" stroke="#b91c1c" stroke-width="4" />
+  <text x="40" y="50" font-size="26" font-weight="800" fill="#111827">ER Diagram (Chen Notation) — ToxiCycle-IoT Smart E-Waste</text>
+  <text x="40" y="78" font-size="16" font-weight="500" fill="#4b5563">Berdasarkan skema PostgreSQL Supabase (database/schema.sql)</text>
+
+  <line x1="472.5" y1="340.0" x2="669.0" y2="340.0" stroke="#1f2937" stroke-width="2.4" />
+  <line x1="801.0" y1="340.0" x2="987.5" y2="340.0" stroke="#1f2937" stroke-width="2.4" />
+  <line x1="1192.5" y1="340.0" x2="1402.5" y2="340.0" stroke="#1f2937" stroke-width="2.4" />
+  <line x1="1557.5" y1="340.0" x2="1737.5" y2="340.0" stroke="#1f2937" stroke-width="2.4" />
+  <line x1="378.0" y1="373.0" x2="362.6" y2="631.6" stroke="#1f2937" stroke-width="2.4" />
+  <line x1="357.4" y1="718.4" x2="342.0" y2="977.0" stroke="#1f2937" stroke-width="2.4" />
+  <line x1="400.7" y1="373.0" x2="570.1" y2="643.3" stroke="#1f2937" stroke-width="2.4" />
+  <line x1="611.8" y1="705.5" x2="806.4" y2="977.0" stroke="#1f2937" stroke-width="2.4" />
+  <line x1="1075.2" y1="373.0" x2="955.5" y2="640.4" stroke="#1f2937" stroke-width="2.4" />
+  <line x1="927.9" y1="711.7" x2="840.8" y2="977.0" stroke="#1f2937" stroke-width="2.4" />
+  <line x1="1105.3" y1="373.0" x2="1229.2" y2="640.8" stroke="#1f2937" stroke-width="2.4" />
+  <line x1="1259.2" y1="710.2" x2="1366.7" y2="977.0" stroke="#1f2937" stroke-width="2.4" />
+  <line x1="1141.6" y1="373.0" x2="1551.9" y2="635.6" stroke="#1f2937" stroke-width="2.4" />
+  <line x1="1618.2" y1="690.0" x2="1888.9" y2="977.0" stroke="#1f2937" stroke-width="2.4" />
+  <line x1="339.5" y1="307.0" x2="165" y2="165" stroke="#1f2937" stroke-width="2" />
+  <line x1="367.5" y1="307.0" x2="295" y2="115" stroke="#1f2937" stroke-width="2" />
+  <line x1="391.0" y1="307.0" x2="455" y2="115" stroke="#1f2937" stroke-width="2" />
+  <line x1="419.8" y1="307.0" x2="585" y2="170" stroke="#1f2937" stroke-width="2" />
+  <line x1="287.5" y1="314.6" x2="125" y2="270" stroke="#1f2937" stroke-width="2" />
+  <line x1="287.5" y1="352.7" x2="125" y2="375" stroke="#1f2937" stroke-width="2" />
+  <line x1="326.2" y1="373.0" x2="160" y2="475" stroke="#1f2937" stroke-width="2" />
+  <line x1="1011.8" y1="307.0" x2="770" y2="205" stroke="#1f2937" stroke-width="2" />
+  <line x1="1053.9" y1="307.0" x2="860" y2="130" stroke="#1f2937" stroke-width="2" />
+  <line x1="1079.5" y1="307.0" x2="1015" y2="105" stroke="#1f2937" stroke-width="2" />
+  <line x1="1101.2" y1="307.0" x2="1170" y2="105" stroke="#1f2937" stroke-width="2" />
+  <line x1="1126.0" y1="307.0" x2="1330" y2="120" stroke="#1f2937" stroke-width="2" />
+  <line x1="1169.4" y1="307.0" x2="1475" y2="180" stroke="#1f2937" stroke-width="2" />
+  <line x1="1192.5" y1="316.3" x2="1415" y2="265" stroke="#1f2937" stroke-width="2" />
+  <line x1="1811.3" y1="307.0" x2="1675" y2="150" stroke="#1f2937" stroke-width="2" />
+  <line x1="1837.9" y1="307.0" x2="1825" y2="105" stroke="#1f2937" stroke-width="2" />
+  <line x1="1866.9" y1="307.0" x2="1995" y2="150" stroke="#1f2937" stroke-width="2" />
+  <line x1="1926.2" y1="307.0" x2="2075" y2="250" stroke="#1f2937" stroke-width="2" />
+  <line x1="245.4" y1="977.0" x2="125" y2="935" stroke="#1f2937" stroke-width="2" />
+  <line x1="235.0" y1="1031.5" x2="120" y2="1055" stroke="#1f2937" stroke-width="2" />
+  <line x1="309.8" y1="1043.0" x2="175" y2="1190" stroke="#1f2937" stroke-width="2" />
+  <line x1="340.0" y1="1043.0" x2="340" y2="1235" stroke="#1f2937" stroke-width="2" />
+  <line x1="369.3" y1="1043.0" x2="500" y2="1190" stroke="#1f2937" stroke-width="2" />
+  <line x1="796.1" y1="1043.0" x2="645" y2="1190" stroke="#1f2937" stroke-width="2" />
+  <line x1="815.5" y1="1043.0" x2="705" y2="1295" stroke="#1f2937" stroke-width="2" />
+  <line x1="830.0" y1="1043.0" x2="830" y2="1365" stroke="#1f2937" stroke-width="2" />
+  <line x1="845.6" y1="1043.0" x2="965" y2="1295" stroke="#1f2937" stroke-width="2" />
+  <line x1="864.8" y1="1043.0" x2="1020" y2="1190" stroke="#1f2937" stroke-width="2" />
+  <line x1="1345.2" y1="1043.0" x2="1190" y2="1190" stroke="#1f2937" stroke-width="2" />
+  <line x1="1364.4" y1="1043.0" x2="1245" y2="1295" stroke="#1f2937" stroke-width="2" />
+  <line x1="1380.0" y1="1043.0" x2="1380" y2="1370" stroke="#1f2937" stroke-width="2" />
+  <line x1="1396.8" y1="1043.0" x2="1525" y2="1295" stroke="#1f2937" stroke-width="2" />
+  <line x1="1415.8" y1="1043.0" x2="1575" y2="1190" stroke="#1f2937" stroke-width="2" />
+  <line x1="1999.6" y1="977.0" x2="2125" y2="925" stroke="#1f2937" stroke-width="2" />
+  <line x1="2037.5" y1="1025.7" x2="2145" y2="1040" stroke="#1f2937" stroke-width="2" />
+  <line x1="1959.2" y1="1043.0" x2="2110" y2="1170" stroke="#1f2937" stroke-width="2" />
+  <line x1="1931.6" y1="1043.0" x2="2015" y2="1280" stroke="#1f2937" stroke-width="2" />
+  <line x1="1915.2" y1="1043.0" x2="1875" y2="1320" stroke="#1f2937" stroke-width="2" />
+  <line x1="1893.4" y1="1043.0" x2="1755" y2="1215" stroke="#1f2937" stroke-width="2" />
+  <text x="521.6" y="322.0" text-anchor="middle" dominant-baseline="central" font-size="22" font-weight="700" fill="#111827">1</text>
+  <text x="940.9" y="322.0" text-anchor="middle" dominant-baseline="central" font-size="22" font-weight="700" fill="#111827">M</text>
+  <text x="1245.0" y="322.0" text-anchor="middle" dominant-baseline="central" font-size="22" font-weight="700" fill="#111827">M</text>
+  <text x="1692.5" y="322.0" text-anchor="middle" dominant-baseline="central" font-size="22" font-weight="700" fill="#111827">1</text>
+  <text x="352.2" y="437.6" text-anchor="middle" dominant-baseline="central" font-size="22" font-weight="700" fill="#111827">1</text>
+  <text x="323.8" y="912.4" text-anchor="middle" dominant-baseline="central" font-size="22" font-weight="700" fill="#111827">M</text>
+  <text x="465.0" y="432.6" text-anchor="middle" dominant-baseline="central" font-size="22" font-weight="700" fill="#111827">1</text>
+  <text x="733.7" y="919.1" text-anchor="middle" dominant-baseline="central" font-size="22" font-weight="700" fill="#111827">M</text>
+  <text x="1023.3" y="431.8" text-anchor="middle" dominant-baseline="central" font-size="22" font-weight="700" fill="#111827">1</text>
+  <text x="886.6" y="920.7" text-anchor="middle" dominant-baseline="central" font-size="22" font-weight="700" fill="#111827">M</text>
+  <text x="1158.2" y="432.0" text-anchor="middle" dominant-baseline="central" font-size="22" font-weight="700" fill="#111827">1</text>
+  <text x="1315.8" y="920.3" text-anchor="middle" dominant-baseline="central" font-size="22" font-weight="700" fill="#111827">M</text>
+  <text x="1268.2" y="424.7" text-anchor="middle" dominant-baseline="central" font-size="22" font-weight="700" fill="#111827">M</text>
+  <text x="1849.2" y="899.2" text-anchor="middle" dominant-baseline="central" font-size="22" font-weight="700" fill="#111827">N</text>
+
+  <g>
+      <polygon points="735,297 801,340 735,383 669,340" fill="#bcc854" stroke="#1f2937" stroke-width="2.4" />
+      <text x="735" y="340" text-anchor="middle" dominant-baseline="central" font-size="21" font-weight="700" fill="#111827">has</text>
+    </g>
+  <g>
+      <polygon points="1480,294 1557.5,340 1480,386 1402.5,340" fill="#bcc854" stroke="#1f2937" stroke-width="2.4" />
+      <text x="1480" y="340" text-anchor="middle" dominant-baseline="central" font-size="21" font-weight="700" fill="#111827">valued_by</text>
+    </g>
+  <g>
+      <polygon points="360,630 434,675 360,720 286,675" fill="#bcc854" stroke="#1f2937" stroke-width="2.4" />
+      <text x="360" y="675" text-anchor="middle" dominant-baseline="central" font-size="21" font-weight="700" fill="#111827">executes</text>
+    </g>
+  <g>
+      <polygon points="590,631 661,675 590,719 519,675" fill="#bcc854" stroke="#1f2937" stroke-width="2.4" />
+      <text x="590" y="675" text-anchor="middle" dominant-baseline="central" font-size="21" font-weight="700" fill="#111827">detects</text>
+    </g>
+  <g>
+      <polygon points="940,631 1013,675 940,719 867,675" fill="#bcc854" stroke="#1f2937" stroke-width="2.4" />
+      <text x="940" y="675" text-anchor="middle" dominant-baseline="central" font-size="21" font-weight="700" fill="#111827">receives</text>
+    </g>
+  <g>
+      <polygon points="1245,631 1316,675 1245,719 1174,675" fill="#bcc854" stroke="#1f2937" stroke-width="2.4" />
+      <text x="1245" y="675" text-anchor="middle" dominant-baseline="central" font-size="21" font-weight="700" fill="#111827">records</text>
+    </g>
+  <g>
+      <polygon points="1590,614 1671,660 1590,706 1509,660" fill="#bcc854" stroke="#1f2937" stroke-width="2.4" />
+      <text x="1590" y="660" text-anchor="middle" dominant-baseline="central" font-size="21" font-weight="700" fill="#111827">handled_by</text>
+    </g>
+
+  <g>
+      <ellipse cx="165" cy="165" rx="56" ry="25" fill="#c7f48b" stroke="#1f2937" stroke-width="2" />
+      <text x="165" y="165" text-anchor="middle" dominant-baseline="central" font-size="18" text-decoration="underline" font-weight="700" fill="#111827">id</text>
+    </g>
+  <g>
+      <ellipse cx="295" cy="115" rx="64" ry="25" fill="#c7f48b" stroke="#1f2937" stroke-width="2" />
+      <text x="295" y="115" text-anchor="middle" dominant-baseline="central" font-size="18" font-weight="600" fill="#111827">code</text>
+    </g>
+  <g>
+      <ellipse cx="455" cy="115" rx="66" ry="25" fill="#c7f48b" stroke="#1f2937" stroke-width="2" />
+      <text x="455" y="115" text-anchor="middle" dominant-baseline="central" font-size="18" font-weight="600" fill="#111827">name</text>
+    </g>
+  <g>
+      <ellipse cx="585" cy="170" rx="74" ry="25" fill="#c7f48b" stroke="#1f2937" stroke-width="2" />
+      <text x="585" y="170" text-anchor="middle" dominant-baseline="central" font-size="18" font-weight="600" fill="#111827">location</text>
+    </g>
+  <g>
+      <ellipse cx="125" cy="270" rx="78" ry="25" fill="#c7f48b" stroke="#1f2937" stroke-width="2" />
+      <text x="125" y="270" text-anchor="middle" dominant-baseline="central" font-size="18" font-weight="600" fill="#111827">rpi_status</text>
+    </g>
+  <g>
+      <ellipse cx="125" cy="375" rx="90" ry="25" fill="#c7f48b" stroke="#1f2937" stroke-width="2" />
+      <text x="125" y="375" text-anchor="middle" dominant-baseline="central" font-size="18" font-weight="600" fill="#111827">esp32_status</text>
+    </g>
+  <g>
+      <ellipse cx="160" cy="475" rx="112" ry="26" fill="#c7f48b" stroke="#1f2937" stroke-width="2" />
+      <text x="160" y="475" text-anchor="middle" dominant-baseline="central" font-size="18" font-weight="600" fill="#111827">telemetry_interval</text>
+    </g>
+  <g>
+      <ellipse cx="770" cy="205" rx="54" ry="24" fill="#c7f48b" stroke="#1f2937" stroke-width="2" />
+      <text x="770" y="205" text-anchor="middle" dominant-baseline="central" font-size="18" text-decoration="underline" font-weight="700" fill="#111827">id</text>
+    </g>
+  <g>
+      <ellipse cx="860" cy="130" rx="84" ry="24" fill="#c7f48b" stroke="#1f2937" stroke-width="2" />
+      <text x="860" y="130" text-anchor="middle" dominant-baseline="central" font-size="18" font-weight="600" fill="#111827">slot_number</text>
+    </g>
+  <g>
+      <ellipse cx="1015" cy="105" rx="64" ry="24" fill="#c7f48b" stroke="#1f2937" stroke-width="2" />
+      <text x="1015" y="105" text-anchor="middle" dominant-baseline="central" font-size="18" font-weight="600" fill="#111827">name</text>
+    </g>
+  <g>
+      <ellipse cx="1170" cy="105" rx="74" ry="24" fill="#c7f48b" stroke="#1f2937" stroke-width="2" />
+      <text x="1170" y="105" text-anchor="middle" dominant-baseline="central" font-size="18" font-weight="600" fill="#111827">category</text>
+    </g>
+  <g>
+      <ellipse cx="1330" cy="120" rx="78" ry="24" fill="#c7f48b" stroke="#1f2937" stroke-width="2" />
+      <text x="1330" y="120" text-anchor="middle" dominant-baseline="central" font-size="18" font-weight="600" fill="#111827">total_units</text>
+    </g>
+  <g>
+      <ellipse cx="1475" cy="180" rx="102" ry="24" fill="#c7f48b" stroke="#1f2937" stroke-width="2" />
+      <text x="1475" y="180" text-anchor="middle" dominant-baseline="central" font-size="18" font-weight="600" fill="#111827">capacity_percent</text>
+    </g>
+  <g>
+      <ellipse cx="1415" cy="265" rx="78" ry="24" fill="#c7f48b" stroke="#1f2937" stroke-width="2" />
+      <text x="1415" y="265" text-anchor="middle" dominant-baseline="central" font-size="18" font-weight="600" fill="#111827">weight_kg</text>
+    </g>
+  <g>
+      <ellipse cx="1675" cy="150" rx="56" ry="25" fill="#c7f48b" stroke="#1f2937" stroke-width="2" />
+      <text x="1675" y="150" text-anchor="middle" dominant-baseline="central" font-size="18" text-decoration="underline" font-weight="700" fill="#111827">id</text>
+    </g>
+  <g>
+      <ellipse cx="1825" cy="105" rx="68" ry="25" fill="#c7f48b" stroke="#1f2937" stroke-width="2" />
+      <text x="1825" y="105" text-anchor="middle" dominant-baseline="central" font-size="18" font-weight="600" fill="#111827">name</text>
+    </g>
+  <g>
+      <ellipse cx="1995" cy="150" rx="92" ry="25" fill="#c7f48b" stroke="#1f2937" stroke-width="2" />
+      <text x="1995" y="150" text-anchor="middle" dominant-baseline="central" font-size="18" font-weight="600" fill="#111827">price_per_kg</text>
+    </g>
+  <g>
+      <ellipse cx="2075" cy="250" rx="112" ry="26" fill="#c7f48b" stroke="#1f2937" stroke-width="2" />
+      <text x="2075" y="250" text-anchor="middle" dominant-baseline="central" font-size="18" font-weight="600" fill="#111827">compartment_slot</text>
+    </g>
+  <g>
+      <ellipse cx="125" cy="935" rx="56" ry="25" fill="#c7f48b" stroke="#1f2937" stroke-width="2" />
+      <text x="125" y="935" text-anchor="middle" dominant-baseline="central" font-size="18" text-decoration="underline" font-weight="700" fill="#111827">id</text>
+    </g>
+  <g>
+      <ellipse cx="120" cy="1055" rx="78" ry="25" fill="#c7f48b" stroke="#1f2937" stroke-width="2" />
+      <text x="120" y="1055" text-anchor="middle" dominant-baseline="central" font-size="18" font-weight="600" fill="#111827">command</text>
+    </g>
+  <g>
+      <ellipse cx="175" cy="1190" rx="90" ry="25" fill="#c7f48b" stroke="#1f2937" stroke-width="2" />
+      <text x="175" y="1190" text-anchor="middle" dominant-baseline="central" font-size="18" font-weight="600" fill="#111827">target_node</text>
+    </g>
+  <g>
+      <ellipse cx="340" cy="1235" rx="68" ry="25" fill="#c7f48b" stroke="#1f2937" stroke-width="2" />
+      <text x="340" y="1235" text-anchor="middle" dominant-baseline="central" font-size="18" font-weight="600" fill="#111827">status</text>
+    </g>
+  <g>
+      <ellipse cx="500" cy="1190" rx="80" ry="25" fill="#c7f48b" stroke="#1f2937" stroke-width="2" />
+      <text x="500" y="1190" text-anchor="middle" dominant-baseline="central" font-size="18" font-weight="600" fill="#111827">created_at</text>
+    </g>
+  <g>
+      <ellipse cx="645" cy="1190" rx="54" ry="24" fill="#c7f48b" stroke="#1f2937" stroke-width="2" />
+      <text x="645" y="1190" text-anchor="middle" dominant-baseline="central" font-size="18" text-decoration="underline" font-weight="700" fill="#111827">id</text>
+    </g>
+  <g>
+      <ellipse cx="705" cy="1295" rx="64" ry="24" fill="#c7f48b" stroke="#1f2937" stroke-width="2" />
+      <text x="705" y="1295" text-anchor="middle" dominant-baseline="central" font-size="18" font-weight="600" fill="#111827">status</text>
+    </g>
+  <g>
+      <ellipse cx="830" cy="1365" rx="94" ry="24" fill="#c7f48b" stroke="#1f2937" stroke-width="2" />
+      <text x="830" y="1365" text-anchor="middle" dominant-baseline="central" font-size="18" font-weight="600" fill="#111827">detected_class</text>
+    </g>
+  <g>
+      <ellipse cx="965" cy="1295" rx="80" ry="24" fill="#c7f48b" stroke="#1f2937" stroke-width="2" />
+      <text x="965" y="1295" text-anchor="middle" dominant-baseline="central" font-size="18" font-weight="600" fill="#111827">confidence</text>
+    </g>
+  <g>
+      <ellipse cx="1020" cy="1190" rx="90" ry="24" fill="#c7f48b" stroke="#1f2937" stroke-width="2" />
+      <text x="1020" y="1190" text-anchor="middle" dominant-baseline="central" font-size="18" font-weight="600" fill="#111827">actuator_code</text>
+    </g>
+  <g>
+      <ellipse cx="1190" cy="1190" rx="54" ry="24" fill="#c7f48b" stroke="#1f2937" stroke-width="2" />
+      <text x="1190" y="1190" text-anchor="middle" dominant-baseline="central" font-size="18" text-decoration="underline" font-weight="700" fill="#111827">id</text>
+    </g>
+  <g>
+      <ellipse cx="1245" cy="1295" rx="90" ry="24" fill="#c7f48b" stroke="#1f2937" stroke-width="2" />
+      <text x="1245" y="1295" text-anchor="middle" dominant-baseline="central" font-size="18" font-weight="600" fill="#111827">ultrasonic_cm</text>
+    </g>
+  <g>
+      <ellipse cx="1380" cy="1370" rx="104" ry="24" fill="#c7f48b" stroke="#1f2937" stroke-width="2" />
+      <text x="1380" y="1370" text-anchor="middle" dominant-baseline="central" font-size="18" font-weight="600" fill="#111827">capacity_percent</text>
+    </g>
+  <g>
+      <ellipse cx="1525" cy="1295" rx="90" ry="24" fill="#c7f48b" stroke="#1f2937" stroke-width="2" />
+      <text x="1525" y="1295" text-anchor="middle" dominant-baseline="central" font-size="18" font-weight="600" fill="#111827">weight_grams</text>
+    </g>
+  <g>
+      <ellipse cx="1575" cy="1190" rx="88" ry="24" fill="#c7f48b" stroke="#1f2937" stroke-width="2" />
+      <text x="1575" y="1190" text-anchor="middle" dominant-baseline="central" font-size="18" font-weight="600" fill="#111827">sensor_status</text>
+    </g>
+  <g>
+      <ellipse cx="2125" cy="925" rx="56" ry="25" fill="#c7f48b" stroke="#1f2937" stroke-width="2" />
+      <text x="2125" y="925" text-anchor="middle" dominant-baseline="central" font-size="18" text-decoration="underline" font-weight="700" fill="#111827">id</text>
+    </g>
+  <g>
+      <ellipse cx="2145" cy="1040" rx="68" ry="25" fill="#c7f48b" stroke="#1f2937" stroke-width="2" />
+      <text x="2145" y="1040" text-anchor="middle" dominant-baseline="central" font-size="18" font-weight="600" fill="#111827">name</text>
+    </g>
+  <g>
+      <ellipse cx="2110" cy="1170" rx="72" ry="25" fill="#c7f48b" stroke="#1f2937" stroke-width="2" />
+      <text x="2110" y="1170" text-anchor="middle" dominant-baseline="central" font-size="18" font-weight="600" fill="#111827">badges</text>
+    </g>
+  <g>
+      <ellipse cx="2015" cy="1280" rx="58" ry="25" fill="#c7f48b" stroke="#1f2937" stroke-width="2" />
+      <text x="2015" y="1280" text-anchor="middle" dominant-baseline="central" font-size="18" font-weight="600" fill="#111827">pic</text>
+    </g>
+  <g>
+      <ellipse cx="1875" cy="1320" rx="68" ry="25" fill="#c7f48b" stroke="#1f2937" stroke-width="2" />
+      <text x="1875" y="1320" text-anchor="middle" dominant-baseline="central" font-size="18" font-weight="600" fill="#111827">email</text>
+    </g>
+  <g>
+      <ellipse cx="1755" cy="1215" rx="68" ry="25" fill="#c7f48b" stroke="#1f2937" stroke-width="2" />
+      <text x="1755" y="1215" text-anchor="middle" dominant-baseline="central" font-size="18" font-weight="600" fill="#111827">phone</text>
+    </g>
+
+  <g>
+      <rect x="287.5" y="307" width="185" height="66" rx="3" fill="#c7f48b" stroke="#1f2937" stroke-width="2.6" />
+      <text x="380" y="340" text-anchor="middle" dominant-baseline="central" font-size="22" font-weight="700" fill="#111827">Stations</text>
+    </g>
+  <g>
+      <rect x="987.5" y="307" width="205" height="66" rx="3" fill="#c7f48b" stroke="#1f2937" stroke-width="2.6" />
+      <text x="1090" y="340" text-anchor="middle" dominant-baseline="central" font-size="22" font-weight="700" fill="#111827">Compartments</text>
+    </g>
+  <g>
+      <rect x="1737.5" y="307" width="205" height="66" rx="3" fill="#c7f48b" stroke="#1f2937" stroke-width="2.6" />
+      <text x="1840" y="340" text-anchor="middle" dominant-baseline="central" font-size="22" font-weight="700" fill="#111827">Ewaste_Prices</text>
+    </g>
+  <g>
+      <rect x="235" y="977" width="210" height="66" rx="3" fill="#c7f48b" stroke="#1f2937" stroke-width="2.6" />
+      <text x="340" y="1010" text-anchor="middle" dominant-baseline="central" font-size="22" font-weight="700" fill="#111827">Hardware_Logs</text>
+    </g>
+  <g>
+      <rect x="720" y="977" width="220" height="66" rx="3" fill="#c7f48b" stroke="#1f2937" stroke-width="2.6" />
+      <text x="830" y="1010" text-anchor="middle" dominant-baseline="central" font-size="22" font-weight="700" fill="#111827">Detection_Events</text>
+    </g>
+  <g>
+      <rect x="1275" y="977" width="210" height="66" rx="3" fill="#c7f48b" stroke="#1f2937" stroke-width="2.6" />
+      <text x="1380" y="1010" text-anchor="middle" dominant-baseline="central" font-size="22" font-weight="700" fill="#111827">Telemetry_Logs</text>
+    </g>
+  <g>
+      <rect x="1802.5" y="977" width="235" height="66" rx="3" fill="#c7f48b" stroke="#1f2937" stroke-width="2.6" />
+      <text x="1920" y="1010" text-anchor="middle" dominant-baseline="central" font-size="22" font-weight="700" fill="#111827">Recycling_Partners</text>
+    </g>
+
+  <g transform="translate(40, 1415)">
+    <rect x="0" y="0" width="38" height="24" fill="#c7f48b" stroke="#1f2937" stroke-width="2" />
+    <text x="48" y="13" dominant-baseline="central" font-size="16" font-weight="600" fill="#111827">Entity</text>
+    <polygon points="145,-3 175,12 145,27 115,12" fill="#bcc854" stroke="#1f2937" stroke-width="2" />
+    <text x="185" y="13" dominant-baseline="central" font-size="16" font-weight="600" fill="#111827">Relationship</text>
+    <ellipse cx="330" cy="12" rx="28" ry="14" fill="#c7f48b" stroke="#1f2937" stroke-width="2" />
+    <text x="368" y="13" dominant-baseline="central" font-size="16" font-weight="600" fill="#111827">Attribute (garis bawah = Primary Key)</text>
+  </g>
+</svg>

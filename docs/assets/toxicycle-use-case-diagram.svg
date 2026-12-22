@@ -1,0 +1,131 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1520" height="980" viewBox="0 0 1520 980">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+      <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#1e293b" />
+    </marker>
+  </defs>
+  <style>
+    text { font-family: "Segoe UI", "Inter", Arial, sans-serif; }
+  </style>
+  <rect x="0" y="0" width="1520" height="980" fill="#ffffff" />
+  <rect x="10" y="10" width="1500" height="960" fill="none" stroke="#1e293b" stroke-width="2" />
+
+  <!-- System Boundary -->
+  <rect x="330" y="42" width="840" height="896" rx="8" fill="#e2e8f0" stroke="#475569" stroke-width="2.4" />
+  <text x="750" y="76" text-anchor="middle" font-size="20" font-weight="800" fill="#0f172a">Sistem ToxiCycle-IoT (Smart Drop-Box E-Waste)</text>
+
+  <!-- Actors -->
+  
+    <g>
+      <circle cx="145" cy="254" r="16" fill="#1e293b" />
+      <line x1="145" y1="270" x2="145" y2="312" stroke="#1e293b" stroke-width="3.5" stroke-linecap="round" />
+      <line x1="121" y1="284" x2="169" y2="284" stroke="#1e293b" stroke-width="3.5" stroke-linecap="round" />
+      <line x1="145" y1="312" x2="125" y2="342" stroke="#1e293b" stroke-width="3.5" stroke-linecap="round" />
+      <line x1="145" y1="312" x2="165" y2="342" stroke="#1e293b" stroke-width="3.5" stroke-linecap="round" />
+      <text x="145" y="368" text-anchor="middle" font-size="18" font-weight="700" fill="#0f172a">Pengguna</text>
+    </g>
+  
+  
+    <g>
+      <circle cx="145" cy="664" r="16" fill="#1e293b" />
+      <line x1="145" y1="680" x2="145" y2="722" stroke="#1e293b" stroke-width="3.5" stroke-linecap="round" />
+      <line x1="121" y1="694" x2="169" y2="694" stroke="#1e293b" stroke-width="3.5" stroke-linecap="round" />
+      <line x1="145" y1="722" x2="125" y2="752" stroke="#1e293b" stroke-width="3.5" stroke-linecap="round" />
+      <line x1="145" y1="722" x2="165" y2="752" stroke="#1e293b" stroke-width="3.5" stroke-linecap="round" />
+      <text x="145" y="778" text-anchor="middle" font-size="18" font-weight="700" fill="#0f172a">Pengelola</text>
+    </g>
+  
+  
+    <g>
+      <rect x="1331" y="426" width="48" height="48" rx="6" fill="#f8fafc" stroke="#1e293b" stroke-width="3" />
+      <rect x="1345" y="440" width="20" height="20" rx="2" fill="#15803d" />
+      <!-- pins -->
+      <line x1="1343" y1="426" x2="1343" y2="414" stroke="#1e293b" stroke-width="2.5" />
+      <line x1="1355" y1="426" x2="1355" y2="414" stroke="#1e293b" stroke-width="2.5" />
+      <line x1="1367" y1="426" x2="1367" y2="414" stroke="#1e293b" stroke-width="2.5" />
+      <line x1="1343" y1="474" x2="1343" y2="486" stroke="#1e293b" stroke-width="2.5" />
+      <line x1="1355" y1="474" x2="1355" y2="486" stroke="#1e293b" stroke-width="2.5" />
+      <line x1="1367" y1="474" x2="1367" y2="486" stroke="#1e293b" stroke-width="2.5" />
+      <line x1="1331" y1="440" x2="1319" y2="440" stroke="#1e293b" stroke-width="2.5" />
+      <line x1="1331" y1="460" x2="1319" y2="460" stroke="#1e293b" stroke-width="2.5" />
+      <line x1="1379" y1="440" x2="1391" y2="440" stroke="#1e293b" stroke-width="2.5" />
+      <line x1="1379" y1="460" x2="1391" y2="460" stroke="#1e293b" stroke-width="2.5" />
+      <text x="1355" y="400" text-anchor="middle" font-size="18" font-weight="700" fill="#0f172a">Perangkat IoT</text>
+    </g>
+  
+
+  <!-- Connections: Pengguna -->
+  <line x1="180" y1="280" x2="400" y2="165" stroke="#1e293b" stroke-width="2.2" />
+  <line x1="180" y1="295" x2="395" y2="315" stroke="#1e293b" stroke-width="2.2" />
+  <line x1="180" y1="315" x2="395" y2="470" stroke="#1e293b" stroke-width="2.2" />
+
+  <!-- Connections: Pengelola -->
+  <line x1="180" y1="690" x2="395" y2="625" stroke="#1e293b" stroke-width="2.2" />
+  <line x1="180" y1="705" x2="395" y2="755" stroke="#1e293b" stroke-width="2.2" />
+  <line x1="180" y1="720" x2="395" y2="870" stroke="#1e293b" stroke-width="2.2" />
+
+  <!-- Include relationships -->
+  <line x1="650" y1="165" x2="845" y2="165" stroke="#1e293b" stroke-width="2" stroke-dasharray="7 5" marker-end="url(#arrow)" />
+  <rect x="703" y="152" width="90" height="24" fill="#e2e8f0" />
+  <text x="748" y="164" text-anchor="middle" dominant-baseline="central" font-size="14" font-weight="600" fill="#1e293b">&lt;&lt;include&gt;&gt;</text>
+
+  <line x1="650" y1="305" x2="860" y2="195" stroke="#1e293b" stroke-width="2" stroke-dasharray="7 5" marker-end="url(#arrow)" />
+  <rect x="707" y="238" width="96" height="24" fill="#e2e8f0" />
+  <text x="755" y="250" text-anchor="middle" dominant-baseline="central" font-size="14" font-weight="600" fill="#1e293b">&lt;&lt;include&gt;&gt;</text>
+
+  <!-- Connections: Perangkat IoT -->
+  <line x1="1310" y1="435" x2="1110" y2="180" stroke="#1e293b" stroke-width="2.2" />
+  <line x1="1310" y1="465" x2="1110" y2="625" stroke="#1e293b" stroke-width="2.2" />
+
+  <!-- Use Cases -->
+  
+    <g>
+      <ellipse cx="525" cy="165" rx="125" ry="42" fill="#ffffff" stroke="#1e293b" stroke-width="2.4" />
+      <text text-anchor="middle" dominant-baseline="central" font-size="16" font-weight="600" fill="#0f172a"><tspan x="525" y="154">Memasukkan</tspan><tspan x="525" y="176">Sampah</tspan></text>
+    </g>
+  
+  
+    <g>
+      <ellipse cx="525" cy="315" rx="135" ry="48" fill="#ffffff" stroke="#1e293b" stroke-width="2.4" />
+      <text text-anchor="middle" dominant-baseline="central" font-size="16" font-weight="600" fill="#0f172a"><tspan x="525" y="304">Melihat Hasil</tspan><tspan x="525" y="326">Identifikasi di Display</tspan></text>
+    </g>
+  
+  
+    <g>
+      <ellipse cx="525" cy="470" rx="145" ry="50" fill="#ffffff" stroke="#1e293b" stroke-width="2.4" />
+      <text text-anchor="middle" dominant-baseline="central" font-size="16" font-weight="600" fill="#0f172a"><tspan x="525" y="459">Melihat Rekomendasi</tspan><tspan x="525" y="481">Upcycling &amp; Manfaatkan</tspan></text>
+    </g>
+  
+  
+    <g>
+      <ellipse cx="525" cy="625" rx="135" ry="46" fill="#ffffff" stroke="#1e293b" stroke-width="2.4" />
+      <text text-anchor="middle" dominant-baseline="central" font-size="16" font-weight="600" fill="#0f172a"><tspan x="525" y="614">Melihat Riwayat</tspan><tspan x="525" y="636">Pengumpulan</tspan></text>
+    </g>
+  
+  
+    <g>
+      <ellipse cx="525" cy="755" rx="145" ry="48" fill="#ffffff" stroke="#1e293b" stroke-width="2.4" />
+      <text text-anchor="middle" dominant-baseline="central" font-size="16" font-weight="600" fill="#0f172a"><tspan x="525" y="744">Memantau Kapasitas</tspan><tspan x="525" y="766">Kompartemen Dashboard</tspan></text>
+    </g>
+  
+  
+    <g>
+      <ellipse cx="525" cy="870" rx="145" ry="46" fill="#ffffff" stroke="#1e293b" stroke-width="2.4" />
+      <text text-anchor="middle" dominant-baseline="central" font-size="16" font-weight="600" fill="#0f172a"><tspan x="525" y="859">Mengelola Harga, Mitra,</tspan><tspan x="525" y="881">&amp; Perangkat Keras</tspan></text>
+    </g>
+  
+
+  
+    <g>
+      <ellipse cx="985" cy="165" rx="138" ry="54" fill="#ffffff" stroke="#1e293b" stroke-width="2.4" />
+      <text text-anchor="middle" dominant-baseline="central" font-size="16" font-weight="600" fill="#0f172a"><tspan x="985" y="154">Identifikasi AI &amp;</tspan><tspan x="985" y="176">Pemilahan Otomatis</tspan></text>
+    </g>
+  
+  
+    <g>
+      <ellipse cx="985" cy="625" rx="138" ry="54" fill="#ffffff" stroke="#1e293b" stroke-width="2.4" />
+      <text text-anchor="middle" dominant-baseline="central" font-size="16" font-weight="600" fill="#0f172a"><tspan x="985" y="614">Pengiriman Telemetri</tspan><tspan x="985" y="636">Sensor Berkala (3 Menit)</tspan></text>
+    </g>
+  
+</svg>

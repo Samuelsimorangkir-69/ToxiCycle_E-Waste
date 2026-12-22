@@ -1,0 +1,406 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="2640" height="1720" viewBox="0 0 2640 1720">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#1f2937" />
+    </marker>
+  </defs>
+  <style>
+    text { font-family: "Segoe UI", "Inter", Arial, sans-serif; }
+  </style>
+  <rect x="0" y="0" width="2640" height="1720" fill="#ffffff" />
+  <rect x="12" y="12" width="2616" height="1696" fill="none" stroke="#15803d" stroke-width="3" rx="10" />
+
+  <text x="42" y="50" font-size="26" font-weight="800" fill="#0f172a">Class Diagram (Revisi Selaras Kode Aktual) — ToxiCycle-IoT</text>
+  <text x="42" y="78" font-size="16" font-weight="500" fill="#475569">Diselaraskan dengan Raspberry Pi (ai/infer_pi.py), ESP32 (pbl-if04/src/main.cpp), Next.js (/api/telemetry), &amp; Supabase (database/schema.sql)</text>
+
+  
+    <path d="M 340.0 299.0 L 340.0 391.0" fill="none" stroke="#1f2937" stroke-width="2.2"  marker-end="url(#arrow)" />
+    <rect x="256.4" y="334" width="167.20000000000002" height="22" rx="4" fill="#ffffff" fill-opacity="0.94" />
+    <text x="340" y="345" text-anchor="middle" dominant-baseline="central" font-size="14" font-weight="600" fill="#1e293b">mengakses (/admin)</text>
+  
+  
+    <path d="M 1380.0 215.0 L 920.0 215.0 L 920.0 411.0" fill="none" stroke="#1f2937" stroke-width="2.2"  marker-end="url(#arrow)" />
+    <rect x="1070.6" y="190" width="158.8" height="22" rx="4" fill="#ffffff" fill-opacity="0.94" />
+    <text x="1150" y="201" text-anchor="middle" dominant-baseline="central" font-size="14" font-weight="600" fill="#1e293b">mengakses web (/)</text>
+  
+  
+    <path d="M 1540.0 299.0 L 1540.0 421.0" fill="none" stroke="#1f2937" stroke-width="2.2"  marker-end="url(#arrow)" />
+    <rect x="1464.8" y="349" width="150.4" height="22" rx="4" fill="#ffffff" fill-opacity="0.94" />
+    <text x="1540" y="360" text-anchor="middle" dominant-baseline="central" font-size="14" font-weight="600" fill="#1e293b">memasukkan objek</text>
+  
+  
+    <path d="M 1700.0 215.0 L 2210.0 215.0 L 2210.0 411.0" fill="none" stroke="#1f2937" stroke-width="2.2"  marker-end="url(#arrow)" />
+    <rect x="1875.6" y="190" width="158.8" height="22" rx="4" fill="#ffffff" fill-opacity="0.94" />
+    <text x="1955" y="201" text-anchor="middle" dominant-baseline="central" font-size="14" font-weight="600" fill="#1e293b">melihat hasil LCD</text>
+  
+  
+    <path d="M 1540.0 589.0 L 1540.0 726.0" fill="none" stroke="#1f2937" stroke-width="2.2"  marker-end="url(#arrow)" />
+    <rect x="1448" y="646.5" width="184" height="22" rx="4" fill="#ffffff" fill-opacity="0.94" />
+    <text x="1540" y="657.5" text-anchor="middle" dominant-baseline="central" font-size="14" font-weight="600" fill="#1e293b">memproses objek tray</text>
+  
+  
+    <path d="M 2045.0 860.0 L 1740.0 860.0" fill="none" stroke="#1f2937" stroke-width="2.2"  marker-end="url(#arrow)" />
+    <rect x="1813.1" y="833" width="158.8" height="22" rx="4" fill="#ffffff" fill-opacity="0.94" />
+    <text x="1892.5" y="844" text-anchor="middle" dominant-baseline="central" font-size="14" font-weight="600" fill="#1e293b">stream frame V4L2</text>
+  
+  
+    <path d="M 1680.0 726.0 L 1680.0 665.0 L 2210.0 665.0 L 2210.0 599.0" fill="none" stroke="#1f2937" stroke-width="2.2"  marker-end="url(#arrow)" />
+    <rect x="1832" y="640" width="226" height="22" rx="4" fill="#ffffff" fill-opacity="0.94" />
+    <text x="1945" y="651" text-anchor="middle" dominant-baseline="central" font-size="14" font-weight="600" fill="#1e293b">/video_feed &amp; /api/status</text>
+  
+  
+    <path d="M 1340.0 860.0 L 820.0 860.0" fill="none" stroke="#1f2937" stroke-width="2.2"  marker-end="url(#arrow)" />
+    <rect x="971.2" y="833" width="217.60000000000002" height="22" rx="4" fill="#ffffff" fill-opacity="0.94" />
+    <text x="1080" y="844" text-anchor="middle" dominant-baseline="central" font-size="14" font-weight="600" fill="#1e293b">HTTP POST /api/telemetry</text>
+  
+  
+    <path d="M 1580.0 994.0 L 1580.0 1025.0 L 1840.0 1025.0 L 1840.0 1091.0" fill="none" stroke="#1f2937" stroke-width="2.2"  marker-end="url(#arrow)" />
+    <rect x="1552.4" y="998" width="335.2" height="22" rx="4" fill="#ffffff" fill-opacity="0.94" />
+    <text x="1720" y="1009" text-anchor="middle" dominant-baseline="central" font-size="14" font-weight="600" fill="#1e293b">USB Serial 115200 ('1','2','0' / DATA)</text>
+  
+  
+    <path d="M 400.0 619.0 L 400.0 665.0 L 560.0 665.0 L 560.0 766.0" fill="none" stroke="#1f2937" stroke-width="2.2"  marker-end="url(#arrow)" />
+    <rect x="401.4" y="639" width="167.20000000000002" height="22" rx="4" fill="#ffffff" fill-opacity="0.94" />
+    <text x="485" y="650" text-anchor="middle" dominant-baseline="central" font-size="14" font-weight="600" fill="#1e293b">GET /api/telemetry</text>
+  
+  
+    <path d="M 270.0 619.0 L 270.0 1175.0 L 445.0 1175.0" fill="none" stroke="#1f2937" stroke-width="2.2"  marker-end="url(#arrow)" />
+    <rect x="152.8" y="964" width="234.4" height="22" rx="4" fill="#ffffff" fill-opacity="0.94" />
+    <text x="270" y="975" text-anchor="middle" dominant-baseline="central" font-size="14" font-weight="600" fill="#1e293b">kelola harga, mitra &amp; auth</text>
+  
+  
+    <path d="M 640.0 954.0 L 640.0 1101.0" fill="none" stroke="#1f2937" stroke-width="2.2"  marker-end="url(#arrow)" />
+    <rect x="535.4" y="1016.5" width="209.20000000000002" height="22" rx="4" fill="#ffffff" fill-opacity="0.94" />
+    <text x="640" y="1027.5" text-anchor="middle" dominant-baseline="central" font-size="14" font-weight="600" fill="#1e293b">simpan via Service Role</text>
+  
+  <path d="M 640 1289 L 640 1355" fill="none" stroke="#1f2937" stroke-width="2.2" />
+  <path d="M 155 1355 L 1175 1355" fill="none" stroke="#1f2937" stroke-width="2.2" />
+  <rect x="530" y="1343" width="220" height="24" rx="4" fill="#ffffff" fill-opacity="0.94" />
+  <text x="640" y="1355" text-anchor="middle" dominant-baseline="central" font-size="14" font-weight="600" fill="#1e293b">menyimpan &amp; trigger SQL</text>
+  
+    <path d="M 155.0 1355.0 L 155.0 1441.0" fill="none" stroke="#1f2937" stroke-width="2.2"  marker-end="url(#arrow)" />
+    
+  
+  
+    <path d="M 410.0 1355.0 L 410.0 1441.0" fill="none" stroke="#1f2937" stroke-width="2.2"  marker-end="url(#arrow)" />
+    
+  
+  
+    <path d="M 665.0 1355.0 L 665.0 1441.0" fill="none" stroke="#1f2937" stroke-width="2.2"  marker-end="url(#arrow)" />
+    
+  
+  
+    <path d="M 920.0 1355.0 L 920.0 1451.0" fill="none" stroke="#1f2937" stroke-width="2.2"  marker-end="url(#arrow)" />
+    
+  
+  
+    <path d="M 1175.0 1355.0 L 1175.0 1451.0" fill="none" stroke="#1f2937" stroke-width="2.2"  marker-end="url(#arrow)" />
+    
+  
+  <path d="M 1900 1299 L 1900 1355" fill="none" stroke="#1f2937" stroke-width="2.2" />
+  <path d="M 1510 1355 L 2325 1355" fill="none" stroke="#1f2937" stroke-width="2.2" />
+  <rect x="1775" y="1343" width="250" height="24" rx="4" fill="#ffffff" fill-opacity="0.94" />
+  <text x="1900" y="1355" text-anchor="middle" dominant-baseline="central" font-size="14" font-weight="600" fill="#1e293b">mengendalikan &amp; membaca</text>
+  
+    <path d="M 1510.0 1355.0 L 1510.0 1446.0" fill="none" stroke="#1f2937" stroke-width="2.2"  marker-end="url(#arrow)" />
+    <rect x="1472.6" y="1389" width="74.80000000000001" height="22" rx="4" fill="#ffffff" fill-opacity="0.94" />
+    <text x="1510" y="1400" text-anchor="middle" dominant-baseline="central" font-size="14" font-weight="600" fill="#1e293b">PWM D18</text>
+  
+  
+    <path d="M 1770.0 1355.0 L 1770.0 1436.0" fill="none" stroke="#1f2937" stroke-width="2.2"  marker-end="url(#arrow)" />
+    <rect x="1732.6" y="1389" width="74.80000000000001" height="22" rx="4" fill="#ffffff" fill-opacity="0.94" />
+    <text x="1770" y="1400" text-anchor="middle" dominant-baseline="central" font-size="14" font-weight="600" fill="#1e293b">PWM D25</text>
+  
+  
+    <path d="M 2045.0 1355.0 L 2045.0 1456.0" fill="none" stroke="#1f2937" stroke-width="2.2"  marker-end="url(#arrow)" />
+    <rect x="2016" y="1389" width="58" height="22" rx="4" fill="#ffffff" fill-opacity="0.94" />
+    <text x="2045" y="1400" text-anchor="middle" dominant-baseline="central" font-size="14" font-weight="600" fill="#1e293b">HX711</text>
+  
+  
+    <path d="M 2325.0 1355.0 L 2325.0 1466.0" fill="none" stroke="#1f2937" stroke-width="2.2"  marker-end="url(#arrow)" />
+    <rect x="2287.6" y="1389" width="74.80000000000001" height="22" rx="4" fill="#ffffff" fill-opacity="0.94" />
+    <text x="2325" y="1400" text-anchor="middle" dominant-baseline="central" font-size="14" font-weight="600" fill="#1e293b">HC-SR04</text>
+  
+  
+    <path d="M 1770.0 1624.0 L 1770.0 1665.0 L 410.0 1665.0 L 410.0 1619.0" fill="none" stroke="#1f2937" stroke-width="2.2" stroke-dasharray="7 5" marker-end="url(#arrow)" />
+    <rect x="924" y="1654" width="352" height="22" rx="4" fill="#ffffff" fill-opacity="0.94" />
+    <text x="1100" y="1665" text-anchor="middle" dominant-baseline="central" font-size="14" font-weight="600" fill="#1e293b">mengarahkan e-waste ke Kompartemen 1 / 2</text>
+  
+  
+    <g>
+      <rect x="190" y="111" width="300" height="188" rx="6" fill="#fdf2f8" stroke="#db2777" stroke-width="2.4" />
+      <rect x="190" y="111" width="300" height="40" rx="6" fill="#fce7f3" stroke="#db2777" stroke-width="2.4" />
+      <text x="340" y="131" text-anchor="middle" dominant-baseline="central" font-size="17" font-weight="700" fill="#0f172a">Pengelola (Admin)</text>
+      <line x1="190" y1="205" x2="490" y2="205" stroke="#db2777" stroke-width="1.6" />
+      <text x="204" y="169" font-size="14" font-weight="500" fill="#1e293b">- idPengelola : String</text>
+      <text x="204" y="189" font-size="14" font-weight="500" fill="#1e293b">- email : String</text>
+      <text x="204" y="223" font-size="14" font-weight="500" fill="#0f172a">+ loginAdmin()</text>
+      <text x="204" y="243" font-size="14" font-weight="500" fill="#0f172a">+ lihatDashboard()</text>
+      <text x="204" y="263" font-size="14" font-weight="500" fill="#0f172a">+ kelolaMitraDanHarga()</text>
+      <text x="204" y="283" font-size="14" font-weight="500" fill="#0f172a">+ kontrolHardware()</text>
+    </g>
+  
+  
+    <g>
+      <rect x="1380" y="111" width="320" height="188" rx="6" fill="#fdf2f8" stroke="#db2777" stroke-width="2.4" />
+      <rect x="1380" y="111" width="320" height="40" rx="6" fill="#fce7f3" stroke="#db2777" stroke-width="2.4" />
+      <text x="1540" y="131" text-anchor="middle" dominant-baseline="central" font-size="17" font-weight="700" fill="#0f172a">Pengguna (Publik)</text>
+      <line x1="1380" y1="205" x2="1700" y2="205" stroke="#db2777" stroke-width="1.6" />
+      <text x="1394" y="169" font-size="14" font-weight="500" fill="#1e293b">- idPengguna : String</text>
+      <text x="1394" y="189" font-size="14" font-weight="500" fill="#1e293b">- lokasiPenjemputan : String</text>
+      <text x="1394" y="223" font-size="14" font-weight="500" fill="#0f172a">+ masukkanObjek()</text>
+      <text x="1394" y="243" font-size="14" font-weight="500" fill="#0f172a">+ lihatDisplayLCD()</text>
+      <text x="1394" y="263" font-size="14" font-weight="500" fill="#0f172a">+ jelajahiKarya()</text>
+      <text x="1394" y="283" font-size="14" font-weight="500" fill="#0f172a">+ ajukanManfaatkanWA()</text>
+    </g>
+  
+  
+    <g>
+      <rect x="170" y="391" width="340" height="228" rx="6" fill="#fef2f2" stroke="#dc2626" stroke-width="2.4" />
+      <rect x="170" y="391" width="340" height="40" rx="6" fill="#fee2e2" stroke="#dc2626" stroke-width="2.4" />
+      <text x="340" y="411" text-anchor="middle" dominant-baseline="central" font-size="17" font-weight="700" fill="#0f172a">DashboardAdminNextJS</text>
+      <line x1="170" y1="505" x2="510" y2="505" stroke="#dc2626" stroke-width="1.6" />
+      <text x="184" y="449" font-size="14" font-weight="500" fill="#1e293b">- totalBeratKg : Float</text>
+      <text x="184" y="469" font-size="14" font-weight="500" fill="#1e293b">- kapasitasPersen : Float</text>
+      <text x="184" y="489" font-size="14" font-weight="500" fill="#1e293b">- estimasiValuasi : Float</text>
+      <text x="184" y="523" font-size="14" font-weight="500" fill="#0f172a">+ tampilkanTelemetri()</text>
+      <text x="184" y="543" font-size="14" font-weight="500" fill="#0f172a">+ kelolaHargaAcuan()</text>
+      <text x="184" y="563" font-size="14" font-weight="500" fill="#0f172a">+ kelolaMitra()</text>
+      <text x="184" y="583" font-size="14" font-weight="500" fill="#0f172a">+ triggerPingCalibrateServo()</text>
+      <text x="184" y="603" font-size="14" font-weight="500" fill="#0f172a">+ eksporCSV()</text>
+    </g>
+  
+  
+    <g>
+      <rect x="755" y="411" width="330" height="188" rx="6" fill="#fef2f2" stroke="#dc2626" stroke-width="2.4" />
+      <rect x="755" y="411" width="330" height="40" rx="6" fill="#fee2e2" stroke="#dc2626" stroke-width="2.4" />
+      <text x="920" y="431" text-anchor="middle" dominant-baseline="central" font-size="17" font-weight="700" fill="#0f172a">LandingPageNextJS</text>
+      <line x1="755" y1="525" x2="1085" y2="525" stroke="#dc2626" stroke-width="1.6" />
+      <text x="769" y="469" font-size="14" font-weight="500" fill="#1e293b">- kategoriMaterial : String[]</text>
+      <text x="769" y="489" font-size="14" font-weight="500" fill="#1e293b">- daftarKarya : CraftIdea[]</text>
+      <text x="769" y="509" font-size="14" font-weight="500" fill="#1e293b">- whatsappAdmin : String</text>
+      <text x="769" y="543" font-size="14" font-weight="500" fill="#0f172a">+ tampilkanKompartemen()</text>
+      <text x="769" y="563" font-size="14" font-weight="500" fill="#0f172a">+ tampilkanTutorialMariBuat()</text>
+      <text x="769" y="583" font-size="14" font-weight="500" fill="#0f172a">+ redirectWhatsApp(qty, lokasi)</text>
+    </g>
+  
+  
+    <g>
+      <rect x="1375" y="421" width="330" height="168" rx="6" fill="#fff7ed" stroke="#ea580c" stroke-width="2.4" />
+      <rect x="1375" y="421" width="330" height="40" rx="6" fill="#ffedd5" stroke="#ea580c" stroke-width="2.4" />
+      <text x="1540" y="441" text-anchor="middle" dominant-baseline="central" font-size="17" font-weight="700" fill="#0f172a">SmartBinStation</text>
+      <line x1="1375" y1="535" x2="1705" y2="535" stroke="#ea580c" stroke-width="1.6" />
+      <text x="1389" y="479" font-size="14" font-weight="500" fill="#1e293b">- stationCode : String (&quot;TC-PBL-01&quot;)</text>
+      <text x="1389" y="499" font-size="14" font-weight="500" fill="#1e293b">- rpiStatus : String</text>
+      <text x="1389" y="519" font-size="14" font-weight="500" fill="#1e293b">- esp32Status : String</text>
+      <text x="1389" y="553" font-size="14" font-weight="500" fill="#0f172a">+ terimaObjek()</text>
+      <text x="1389" y="573" font-size="14" font-weight="500" fill="#0f172a">+ siagakanTray()</text>
+    </g>
+  
+  
+    <g>
+      <rect x="2030" y="411" width="360" height="188" rx="6" fill="#f5f3ff" stroke="#7c3aed" stroke-width="2.4" />
+      <rect x="2030" y="411" width="360" height="40" rx="6" fill="#ede9fe" stroke="#7c3aed" stroke-width="2.4" />
+      <text x="2210" y="431" text-anchor="middle" dominant-baseline="central" font-size="17" font-weight="700" fill="#0f172a">DisplayLCD7Inch</text>
+      <line x1="2030" y1="525" x2="2390" y2="525" stroke="#7c3aed" stroke-width="1.6" />
+      <text x="2044" y="469" font-size="14" font-weight="500" fill="#1e293b">- portLokal : int (8080)</text>
+      <text x="2044" y="489" font-size="14" font-weight="500" fill="#1e293b">- statusTerima : String</text>
+      <text x="2044" y="509" font-size="14" font-weight="500" fill="#1e293b">- pesanLingkungan : String</text>
+      <text x="2044" y="543" font-size="14" font-weight="500" fill="#0f172a">+ tampilkanVideoFeed()</text>
+      <text x="2044" y="563" font-size="14" font-weight="500" fill="#0f172a">+ tampilkanHasil(kelas, komp)</text>
+      <text x="2044" y="583" font-size="14" font-weight="500" fill="#0f172a">+ tampilkanPenolakan()</text>
+    </g>
+  
+  
+    <g>
+      <rect x="460" y="766" width="360" height="188" rx="6" fill="#fef2f2" stroke="#dc2626" stroke-width="2.4" />
+      <rect x="460" y="766" width="360" height="40" rx="6" fill="#fee2e2" stroke="#dc2626" stroke-width="2.4" />
+      <text x="640" y="786" text-anchor="middle" dominant-baseline="central" font-size="17" font-weight="700" fill="#0f172a">TelemetryAPINextJS</text>
+      <line x1="460" y1="860" x2="820" y2="860" stroke="#dc2626" stroke-width="1.6" />
+      <text x="474" y="824" font-size="14" font-weight="500" fill="#1e293b">- endpoint : String (&quot;/api/telemetry&quot;)</text>
+      <text x="474" y="844" font-size="14" font-weight="500" fill="#1e293b">- deviceKey : String</text>
+      <text x="474" y="878" font-size="14" font-weight="500" fill="#0f172a">+ verifikasiDeviceKey()</text>
+      <text x="474" y="898" font-size="14" font-weight="500" fill="#0f172a">+ hitungKapasitasPersen()</text>
+      <text x="474" y="918" font-size="14" font-weight="500" fill="#0f172a">+ simpanDeteksi()</text>
+      <text x="474" y="938" font-size="14" font-weight="500" fill="#0f172a">+ simpanTelemetri()</text>
+    </g>
+  
+  
+    <g>
+      <rect x="1340" y="726" width="400" height="268" rx="6" fill="#f0fdf4" stroke="#15803d" stroke-width="2.4" />
+      <rect x="1340" y="726" width="400" height="40" rx="6" fill="#dcfce7" stroke="#15803d" stroke-width="2.4" />
+      <text x="1540" y="746" text-anchor="middle" dominant-baseline="central" font-size="17" font-weight="700" fill="#0f172a">RaspberryPiYOLOv8</text>
+      <line x1="1340" y1="860" x2="1740" y2="860" stroke="#15803d" stroke-width="1.6" />
+      <text x="1354" y="784" font-size="14" font-weight="500" fill="#1e293b">- modelPath : String (&quot;best.onnx&quot;)</text>
+      <text x="1354" y="804" font-size="14" font-weight="500" fill="#1e293b">- confThreshold : Float (0.50)</text>
+      <text x="1354" y="824" font-size="14" font-weight="500" fill="#1e293b">- stableFrames : int (5)</text>
+      <text x="1354" y="844" font-size="14" font-weight="500" fill="#1e293b">- serialBaud : int (115200)</text>
+      <text x="1354" y="878" font-size="14" font-weight="500" fill="#0f172a">+ captureAsyncStream()</text>
+      <text x="1354" y="898" font-size="14" font-weight="500" fill="#0f172a">+ deteksiYOLOv8(frame)</text>
+      <text x="1354" y="918" font-size="14" font-weight="500" fill="#0f172a">+ validasiConfidence()</text>
+      <text x="1354" y="938" font-size="14" font-weight="500" fill="#0f172a">+ kirimPerintahSerial(cmd)</text>
+      <text x="1354" y="958" font-size="14" font-weight="500" fill="#0f172a">+ kirimKeTelemetryAPI()</text>
+      <text x="1354" y="978" font-size="14" font-weight="500" fill="#0f172a">+ updateDisplayLCD()</text>
+    </g>
+  
+  
+    <g>
+      <rect x="2045" y="786" width="330" height="148" rx="6" fill="#f0f9ff" stroke="#0284c7" stroke-width="2.4" />
+      <rect x="2045" y="786" width="330" height="40" rx="6" fill="#e0f2fe" stroke="#0284c7" stroke-width="2.4" />
+      <text x="2210" y="806" text-anchor="middle" dominant-baseline="central" font-size="17" font-weight="700" fill="#0f172a">KameraUSB (Logitech C270)</text>
+      <line x1="2045" y1="880" x2="2375" y2="880" stroke="#0284c7" stroke-width="1.6" />
+      <text x="2059" y="844" font-size="14" font-weight="500" fill="#1e293b">- sourceIndex : int (0)</text>
+      <text x="2059" y="864" font-size="14" font-weight="500" fill="#1e293b">- resolusi : String (&quot;640x480&quot;)</text>
+      <text x="2059" y="898" font-size="14" font-weight="500" fill="#0f172a">+ openV4L2()</text>
+      <text x="2059" y="918" font-size="14" font-weight="500" fill="#0f172a">+ ambilFrameMJPG()</text>
+    </g>
+  
+  
+    <g>
+      <rect x="445" y="1101" width="390" height="188" rx="6" fill="#faf5ff" stroke="#9333ea" stroke-width="2.4" />
+      <rect x="445" y="1101" width="390" height="40" rx="6" fill="#f3e8ff" stroke="#9333ea" stroke-width="2.4" />
+      <text x="640" y="1121" text-anchor="middle" dominant-baseline="central" font-size="17" font-weight="700" fill="#0f172a">SupabaseDatabase</text>
+      <line x1="445" y1="1195" x2="835" y2="1195" stroke="#9333ea" stroke-width="1.6" />
+      <text x="459" y="1159" font-size="14" font-weight="500" fill="#1e293b">- projectUrl : String</text>
+      <text x="459" y="1179" font-size="14" font-weight="500" fill="#1e293b">- serviceRoleAuth : Boolean</text>
+      <text x="459" y="1213" font-size="14" font-weight="500" fill="#0f172a">+ simpanDetectionEvents()</text>
+      <text x="459" y="1233" font-size="14" font-weight="500" fill="#0f172a">+ simpanTelemetryLogs()</text>
+      <text x="459" y="1253" font-size="14" font-weight="500" fill="#0f172a">+ jalankanTriggerSinkronisasi()</text>
+      <text x="459" y="1273" font-size="14" font-weight="500" fill="#0f172a">+ ambilDataMonitoring()</text>
+    </g>
+  
+  
+    <g>
+      <rect x="1695" y="1091" width="410" height="208" rx="6" fill="#fef2f2" stroke="#dc2626" stroke-width="2.4" />
+      <rect x="1695" y="1091" width="410" height="40" rx="6" fill="#fee2e2" stroke="#dc2626" stroke-width="2.4" />
+      <text x="1900" y="1111" text-anchor="middle" dominant-baseline="central" font-size="17" font-weight="700" fill="#0f172a">ESP32Controller</text>
+      <line x1="1695" y1="1205" x2="2105" y2="1205" stroke="#dc2626" stroke-width="1.6" />
+      <text x="1709" y="1149" font-size="14" font-weight="500" fill="#1e293b">- baudrate : int (115200)</text>
+      <text x="1709" y="1169" font-size="14" font-weight="500" fill="#1e293b">- telemetryIntervalMs : long (180000)</text>
+      <text x="1709" y="1189" font-size="14" font-weight="500" fill="#1e293b">- batasPenuhCm : Float (10.0)</text>
+      <text x="1709" y="1223" font-size="14" font-weight="500" fill="#0f172a">+ terimaPerintahSerial()</text>
+      <text x="1709" y="1243" font-size="14" font-weight="500" fill="#0f172a">+ cekKapasitasPenuh()</text>
+      <text x="1709" y="1263" font-size="14" font-weight="500" fill="#0f172a">+ prosesPilah(tujuan)</text>
+      <text x="1709" y="1283" font-size="14" font-weight="500" fill="#0f172a">+ kirimTelemetri3Menit()</text>
+    </g>
+  
+  
+    <g>
+      <rect x="37.5" y="1441" width="235" height="178" rx="6" fill="#ecfeff" stroke="#0891b2" stroke-width="2.4" />
+      <rect x="37.5" y="1441" width="235" height="40" rx="6" fill="#cffafe" stroke="#0891b2" stroke-width="2.4" />
+      <text x="155" y="1461" text-anchor="middle" dominant-baseline="central" font-size="17" font-weight="700" fill="#0f172a">Stations</text>
+      <line x1="37.5" y1="1595" x2="272.5" y2="1595" stroke="#0891b2" stroke-width="1.6" />
+      <text x="51.5" y="1499" font-size="14" font-weight="500" fill="#1e293b">- id : UUID (PK)</text>
+      <text x="51.5" y="1519" font-size="14" font-weight="500" fill="#1e293b">- code : String</text>
+      <text x="51.5" y="1539" font-size="14" font-weight="500" fill="#1e293b">- rpi_status : String</text>
+      <text x="51.5" y="1559" font-size="14" font-weight="500" fill="#1e293b">- esp32_status : String</text>
+      <text x="51.5" y="1579" font-size="14" font-weight="500" fill="#1e293b">- telemetry_interval_sec : int</text>
+      
+    </g>
+  
+  
+    <g>
+      <rect x="292.5" y="1441" width="235" height="178" rx="6" fill="#ecfeff" stroke="#0891b2" stroke-width="2.4" />
+      <rect x="292.5" y="1441" width="235" height="40" rx="6" fill="#cffafe" stroke="#0891b2" stroke-width="2.4" />
+      <text x="410" y="1461" text-anchor="middle" dominant-baseline="central" font-size="17" font-weight="700" fill="#0f172a">Compartments</text>
+      <line x1="292.5" y1="1595" x2="527.5" y2="1595" stroke="#0891b2" stroke-width="1.6" />
+      <text x="306.5" y="1499" font-size="14" font-weight="500" fill="#1e293b">- id : int (PK)</text>
+      <text x="306.5" y="1519" font-size="14" font-weight="500" fill="#1e293b">- slot_number : int</text>
+      <text x="306.5" y="1539" font-size="14" font-weight="500" fill="#1e293b">- capacity_percent : Float</text>
+      <text x="306.5" y="1559" font-size="14" font-weight="500" fill="#1e293b">- weight_kg : Float</text>
+      <text x="306.5" y="1579" font-size="14" font-weight="500" fill="#1e293b">- total_units : int</text>
+      
+    </g>
+  
+  
+    <g>
+      <rect x="547.5" y="1441" width="235" height="178" rx="6" fill="#ecfeff" stroke="#0891b2" stroke-width="2.4" />
+      <rect x="547.5" y="1441" width="235" height="40" rx="6" fill="#cffafe" stroke="#0891b2" stroke-width="2.4" />
+      <text x="665" y="1461" text-anchor="middle" dominant-baseline="central" font-size="17" font-weight="700" fill="#0f172a">DetectionEvents</text>
+      <line x1="547.5" y1="1595" x2="782.5" y2="1595" stroke="#0891b2" stroke-width="1.6" />
+      <text x="561.5" y="1499" font-size="14" font-weight="500" fill="#1e293b">- id : bigint (PK)</text>
+      <text x="561.5" y="1519" font-size="14" font-weight="500" fill="#1e293b">- detected_class : String</text>
+      <text x="561.5" y="1539" font-size="14" font-weight="500" fill="#1e293b">- confidence : Float</text>
+      <text x="561.5" y="1559" font-size="14" font-weight="500" fill="#1e293b">- status : String</text>
+      <text x="561.5" y="1579" font-size="14" font-weight="500" fill="#1e293b">- actuator_code : String</text>
+      
+    </g>
+  
+  
+    <g>
+      <rect x="802.5" y="1451" width="235" height="158" rx="6" fill="#ecfeff" stroke="#0891b2" stroke-width="2.4" />
+      <rect x="802.5" y="1451" width="235" height="40" rx="6" fill="#cffafe" stroke="#0891b2" stroke-width="2.4" />
+      <text x="920" y="1471" text-anchor="middle" dominant-baseline="central" font-size="17" font-weight="700" fill="#0f172a">TelemetryLogs</text>
+      <line x1="802.5" y1="1585" x2="1037.5" y2="1585" stroke="#0891b2" stroke-width="1.6" />
+      <text x="816.5" y="1509" font-size="14" font-weight="500" fill="#1e293b">- id : bigint (PK)</text>
+      <text x="816.5" y="1529" font-size="14" font-weight="500" fill="#1e293b">- ultrasonic_cm : Float</text>
+      <text x="816.5" y="1549" font-size="14" font-weight="500" fill="#1e293b">- weight_grams : Float</text>
+      <text x="816.5" y="1569" font-size="14" font-weight="500" fill="#1e293b">- sensor_status : String</text>
+      
+    </g>
+  
+  
+    <g>
+      <rect x="1057.5" y="1451" width="235" height="158" rx="6" fill="#ecfeff" stroke="#0891b2" stroke-width="2.4" />
+      <rect x="1057.5" y="1451" width="235" height="40" rx="6" fill="#cffafe" stroke="#0891b2" stroke-width="2.4" />
+      <text x="1175" y="1471" text-anchor="middle" dominant-baseline="central" font-size="17" font-weight="700" fill="#0f172a">Prices_&amp;_Partners</text>
+      <line x1="1057.5" y1="1585" x2="1292.5" y2="1585" stroke="#0891b2" stroke-width="1.6" />
+      <text x="1071.5" y="1509" font-size="14" font-weight="500" fill="#1e293b">- price_per_kg : int</text>
+      <text x="1071.5" y="1529" font-size="14" font-weight="500" fill="#1e293b">- partner_name : String</text>
+      <text x="1071.5" y="1549" font-size="14" font-weight="500" fill="#1e293b">- badges : String[]</text>
+      <text x="1071.5" y="1569" font-size="14" font-weight="500" fill="#1e293b">- hardware_cmd_log : String</text>
+      
+    </g>
+  
+  
+    <g>
+      <rect x="1395" y="1446" width="230" height="168" rx="6" fill="#fefce8" stroke="#ca8a04" stroke-width="2.4" />
+      <rect x="1395" y="1446" width="230" height="40" rx="6" fill="#fef9c3" stroke="#ca8a04" stroke-width="2.4" />
+      <text x="1510" y="1466" text-anchor="middle" dominant-baseline="central" font-size="17" font-weight="700" fill="#0f172a">ServoPintu (D18)</text>
+      <line x1="1395" y1="1560" x2="1625" y2="1560" stroke="#ca8a04" stroke-width="1.6" />
+      <text x="1409" y="1504" font-size="14" font-weight="500" fill="#1e293b">- pinPWM : int (18)</text>
+      <text x="1409" y="1524" font-size="14" font-weight="500" fill="#1e293b">- sudutTutup : int (0)</text>
+      <text x="1409" y="1544" font-size="14" font-weight="500" fill="#1e293b">- sudutBuka : int (90)</text>
+      <text x="1409" y="1578" font-size="14" font-weight="500" fill="#0f172a">+ bukaPintu()</text>
+      <text x="1409" y="1598" font-size="14" font-weight="500" fill="#0f172a">+ tutupPintu()</text>
+    </g>
+  
+  
+    <g>
+      <rect x="1645" y="1436" width="250" height="188" rx="6" fill="#fefce8" stroke="#ca8a04" stroke-width="2.4" />
+      <rect x="1645" y="1436" width="250" height="40" rx="6" fill="#fef9c3" stroke="#ca8a04" stroke-width="2.4" />
+      <text x="1770" y="1456" text-anchor="middle" dominant-baseline="central" font-size="17" font-weight="700" fill="#0f172a">ServoSeluncuran (D25)</text>
+      <line x1="1645" y1="1570" x2="1895" y2="1570" stroke="#ca8a04" stroke-width="1.6" />
+      <text x="1659" y="1494" font-size="14" font-weight="500" fill="#1e293b">- pinPWM : int (25)</text>
+      <text x="1659" y="1514" font-size="14" font-weight="500" fill="#1e293b">- sudutKomp1 : int (35)</text>
+      <text x="1659" y="1534" font-size="14" font-weight="500" fill="#1e293b">- sudutReturn : int (90)</text>
+      <text x="1659" y="1554" font-size="14" font-weight="500" fill="#1e293b">- sudutKomp2 : int (145)</text>
+      <text x="1659" y="1588" font-size="14" font-weight="500" fill="#0f172a">+ arahkanKompartemen(tujuan)</text>
+      <text x="1659" y="1608" font-size="14" font-weight="500" fill="#0f172a">+ kembaliSiaga()</text>
+    </g>
+  
+  
+    <g>
+      <rect x="1920" y="1456" width="250" height="148" rx="6" fill="#f0fdf4" stroke="#15803d" stroke-width="2.4" />
+      <rect x="1920" y="1456" width="250" height="40" rx="6" fill="#dcfce7" stroke="#15803d" stroke-width="2.4" />
+      <text x="2045" y="1476" text-anchor="middle" dominant-baseline="central" font-size="17" font-weight="700" fill="#0f172a">LoadCellHX711 (K1 &amp; K2)</text>
+      <line x1="1920" y1="1550" x2="2170" y2="1550" stroke="#15803d" stroke-width="1.6" />
+      <text x="1934" y="1514" font-size="14" font-weight="500" fill="#1e293b">- faktorKalibrasi : Float (420)</text>
+      <text x="1934" y="1534" font-size="14" font-weight="500" fill="#1e293b">- beratGram : Float</text>
+      <text x="1934" y="1568" font-size="14" font-weight="500" fill="#0f172a">+ bacaBeratGram()</text>
+      <text x="1934" y="1588" font-size="14" font-weight="500" fill="#0f172a">+ tareTimbangan()</text>
+    </g>
+  
+  
+    <g>
+      <rect x="2195" y="1466" width="260" height="128" rx="6" fill="#f0f9ff" stroke="#0284c7" stroke-width="2.4" />
+      <rect x="2195" y="1466" width="260" height="40" rx="6" fill="#e0f2fe" stroke="#0284c7" stroke-width="2.4" />
+      <text x="2325" y="1486" text-anchor="middle" dominant-baseline="central" font-size="17" font-weight="700" fill="#0f172a">SensorUltrasonik (K1 &amp; K2)</text>
+      <line x1="2195" y1="1560" x2="2455" y2="1560" stroke="#0284c7" stroke-width="1.6" />
+      <text x="2209" y="1524" font-size="14" font-weight="500" fill="#1e293b">- batasPenuhCm : Float (10.0)</text>
+      <text x="2209" y="1544" font-size="14" font-weight="500" fill="#1e293b">- jarakCm : Float</text>
+      <text x="2209" y="1578" font-size="14" font-weight="500" fill="#0f172a">+ bacaJarakCM()</text>
+    </g>
+  
+</svg>
