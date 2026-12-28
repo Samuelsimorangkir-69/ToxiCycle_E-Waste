@@ -40,7 +40,7 @@ const int SELUNCUR_KOMP_2 = 145;
 const float BATAS_PENUH_CM = 5.0; // Kotak 25 cm: jarak <= 5 cm berarti terisi >= 80% (PENUH)
 const float BATAS_DETEKSI_MIN_CM = 3.0;          // Batas minimal jarak deteksi ideal (cm)
 const float BATAS_DETEKSI_MAX_CM = 15.0;         // Batas maksimal jarak deteksi ideal (cm)
-const unsigned long TELEMETRY_INTERVAL_MS = 180000UL; // 3 menit
+const unsigned long TELEMETRY_INTERVAL_MS = 60000UL;  // 1 menit (60 detik)
 const unsigned long TRIGGER_POLL_MS = 200UL;          // Baca US_TRIGGER setiap 200 ms
 const int TRIGGER_STABLE_COUNT = 5;                   // 5 x 200 ms = ~1 detik stabil sebelum DETECT
 const unsigned long DETECT_COOLDOWN_MS = 5000UL;      // Jeda 5 detik setelah selesai memilah
@@ -285,7 +285,7 @@ void loop() {
   // 2. Cek benda lewat sensor ultrasonik ke-3 (US_DETECT)
   cekTriggerSampah();
 
-  // 3. Kirim telemetri sensor tiap 3 menit
+  // 3. Kirim telemetri sensor tiap 1 menit
   unsigned long now = millis();
   if (now - lastTelemetryMs >= TELEMETRY_INTERVAL_MS) {
     lastTelemetryMs = now;

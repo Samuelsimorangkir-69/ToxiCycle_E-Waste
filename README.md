@@ -27,7 +27,7 @@ Dikembangkan oleh tim **PBLIF3-PC04** — Jurusan Teknik Informatika, Politeknik
 [ESP32 (pbl-if04/src/main.cpp, Serial 115200 baud)]
   ├── Servo 2 (D25) arahkan corong/seluncuran terlebih dahulu (35° Komp 1 | 90° Return | 145° Komp 2)
   ├── Servo 1 (D18) buka pintu penutup (90°) lalu tutup kembali (0°), cooldown 5 detik
-  └── Baca Ultrasonik HC-SR04 #1/#2 & Load Cell HX711 tiap 3 menit (180 detik)
+  └── Baca Ultrasonik HC-SR04 #1/#2 & Load Cell HX711 tiap 1 menit (60 detik)
        │
        ▼
 [Next.js API (POST /api/telemetry) → Database Supabase]
@@ -62,7 +62,7 @@ Dikembangkan oleh tim **PBLIF3-PC04** — Jurusan Teknik Informatika, Politeknik
 1. Firmware [`pbl-if04/src/main.cpp`](./pbl-if04/src/main.cpp) menerima perintah serial (`115200` baud) dari Raspberry Pi:
    - **Cek Kapasitas Penuh (Kotak `25 cm`):** Sebelum memilah ke Kompartemen 1 atau 2, sensor ultrasonik HC-SR04 mengecek jarak sisa. Jika `<= 5.0 cm` (keterisian `>= 80%`), objek otomatis dialihkan ke **Return Tray (`0`)**.
    - **Urutan 4 Langkah Servo:** (1) Servo 2 (`D25`) mengarahkan seluncuran ke tujuan (`35°` Komp 1 | `90°` Return Tray | `145°` Komp 2) → (2) Servo 1 (`D18`) membuka pintu penahan (`90°`) selama `1.2` detik → (3) Servo 1 menutup (`0°`) → (4) Servo 2 kembali siaga (`90°`), lalu ESP32 mengirim **`[SELESAI]`** dan menunggu *cooldown* `5 detik` sebelum kembali ke mode **Standby**. *(Servo digerakkan satu per satu lalu di-`detach()` untuk mencegah lonjakan arus).*
-2. **Telemetri Hemat Database (Tiap 3 Menit):** Setiap `180.000 ms` (3 menit), ESP32 membaca kedua sensor **Ultrasonik HC-SR04** (jarak/persen terisi dari tinggi kotak `25 cm`) dan kedua **Load Cell HX711** (berat dalam gram), lalu mengirim 1 baris `DATA | K1: ... || K2: ...` ke Raspberry Pi.
+2. **Telemetri Hemat Database (Tiap 1 Menit):** Setiap `60.000 ms` (1 menit), ESP32 membaca kedua sensor **Ultrasonik HC-SR04** (jarak/persen terisi dari tinggi kotak `25 cm`) dan kedua **Load Cell HX711** (berat dalam gram), lalu mengirim 1 baris `DATA | K1: ... || K2: ...` ke Raspberry Pi.
 
 ### 3. Tahap Pengiriman Data & Penyimpanan Database (Next.js API → Supabase)
 1. Ketika terjadi deteksi final atau telemetri 3-menitan dari ESP32, `infer_pi.py` mengirim `POST` JSON ke [`src/app/api/telemetry/route.js`](./src/app/api/telemetry/route.js) dengan header `x-device-key`.
@@ -85,7 +85,7 @@ Dikembangkan oleh tim **PBLIF3-PC04** — Jurusan Teknik Informatika, Politeknik
    - `setup_autostart_pi.sh` & `setup_kiosk_lcd.sh`: Menjalankan AI (`toxicycle-ai.service`) dan Chromium mode layar penuh otomatis saat Raspberry Pi dinyalakan.
 
 2. **ESP32 — Kontrol Servo & Sensor (`pbl-if04/`):**
-   - `src/main.cpp`: Membaca `US_TRIGGER` (`GPIO 23/34`) setiap `200 ms`, mengirim `DETECT` saat objek stabil `~1 detik` (`3–15 cm`), menggerakkan 2 motor servo secara bergantian (anti-lonjakan arus), mengecek batas penuh kompartemen (`<= 5.0 cm` untuk kotak `25 cm`) sebelum menjatuhkan barang, serta mengirim pembacaan jarak & berat tiap **3 menit (`180000 ms`)**.
+   - `src/main.cpp`: Membaca `US_TRIGGER` (`GPIO 23/34`) setiap `200 ms`, mengirim `DETECT` saat objek stabil `~1 detik` (`3–15 cm`), menggerakkan 2 motor servo secara bergantian (anti-lonjakan arus), mengecek batas penuh kompartemen (`<= 5.0 cm` untuk kotak `25 cm`) sebelum menjatuhkan barang, serta mengirim pembacaan jarak & berat tiap **1 menit (`60000 ms`)**.
 
 3. **Website Next.js & Database Supabase (`src/`, `database/`):**
    - **Landing Page (`/`):** Halaman publik untuk mengenalkan sistem 2 kompartemen (*Baterai* & *PCB*), tombol **Manfaatkan** (form kebutuhan `unit`/`kg` & lokasi penjemputan → redirect WhatsApp), serta galeri **Inspirasi Pemanfaatan** dengan tutorial modal **Mari buat**.
