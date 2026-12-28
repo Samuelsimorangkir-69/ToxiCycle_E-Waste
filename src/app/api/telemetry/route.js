@@ -85,26 +85,37 @@ export async function GET(request) {
     )
   }
 
-  const [{ data: compartments }, { data: recentDetections }, { data: recentTelemetry }] =
-    await Promise.all([
-      supabase
-        .from('compartments')
-        .select('*')
-        .eq('station_id', station.id)
-        .order('slot_number', { ascending: true }),
-      supabase
-        .from('detection_events')
-        .select('*')
-        .eq('station_id', station.id)
-        .order('created_at', { ascending: false })
-        .limit(20),
-      supabase
-        .from('telemetry_logs')
-        .select('*')
-        .eq('station_id', station.id)
-        .order('recorded_at', { ascending: false })
-        .limit(20),
-    ])
+  const [
+    { data: compartments },
+    { data: recentDetections },
+    { data: recentTelemetry },
+    { data: hardwareLogs },
+  ] = await Promise.all([
+    supabase
+      .from('compartments')
+      .select('*')
+      .eq('station_id', station.id)
+      .eq('is_active', true)
+      .order('slot_number', { ascending: true }),
+    supabase
+      .from('detection_events')
+      .select('*')
+      .eq('station_id', station.id)
+      .order('created_at', { ascending: false })
+      .limit(25),
+    supabase
+      .from('telemetry_logs')
+      .select('*')
+      .eq('station_id', station.id)
+      .order('recorded_at', { ascending: false })
+      .limit(100),
+    supabase
+      .from('hardware_command_logs')
+      .select('*')
+      .eq('station_id', station.id)
+      .order('created_at', { ascending: false })
+      .limit(10),
+  ])
 
   return NextResponse.json({
     configured: true,
@@ -112,6 +123,7 @@ export async function GET(request) {
     compartments: compartments ?? [],
     recentDetections: recentDetections ?? [],
     recentTelemetry: recentTelemetry ?? [],
+    hardwareLogs: hardwareLogs ?? [],
   })
 }
 

@@ -6,16 +6,45 @@ import { RotateCw, Download, Layers, Scale, Banknote, AlertTriangle, ArrowUpRigh
 import MetricCard from '@/frontend/components/MetricCard'
 import { getCapacityColor } from '@/frontend/utils/capacity-color'
 import { ECONOMIC_PRICES_EVENT, E_WASTE_CATEGORIES, formatRupiah, readPriceEntries } from '@/frontend/utils/economy'
+import {
+  formatTimeShort,
+  getShortChamberLabel,
+  mapSlotToPriceId,
+  useLiveTelemetry,
+} from '@/frontend/utils/telemetry-client'
 import { refreshTelemetry, exportTelemetryCSV } from '@/backend/actions/admin'
+
+const DEMO_CHAMBERS = [
+  { id: 'battery-powerbank', slot: 1, name: 'Kompartemen 1 — Baterai + Power Bank', shortName: 'Baterai', percent: 68, weightKg: 6.8, units: 342 },
+  { id: 'keyboard-mouse', slot: 2, name: 'Kompartemen 2 — Keyboard + Mouse', shortName: 'Keyboard', percent: 45, weightKg: 4.5, units: 185 },
+  { id: 'cable', slot: 3, name: 'Kompartemen 3 — Kabel', shortName: 'Kabel', percent: 54, weightKg: 5.4, units: 428 },
+  { id: 'charger-adapter', slot: 4, name: 'Kompartemen 4 — Charger', shortName: 'Charger', percent: 38, weightKg: 3.8, units: 216 },
+  { id: 'pcb', slot: 5, name: 'Kompartemen 5 — PCB', shortName: 'PCB', percent: 82, weightKg: 8.2, units: 257 },
+]
+
+const DEMO_DETECTION_LOGS = [
+  { id: 1, object: 'Baterai + Power Bank', qty: '+1 unit', chamber: 'Kompartemen 1', status: 'Tersortir Otomatis', time: '10:48' },
+  { id: 2, object: 'Keyboard + Mouse', qty: '+1 unit', chamber: 'Kompartemen 2', status: 'Tersortir Otomatis', time: '10:24' },
+  { id: 3, object: 'Kabel', qty: '+1 unit', chamber: 'Kompartemen 3', status: 'Tersortir Otomatis', time: '09:55' },
+  { id: 4, object: 'Charger', qty: '+1 unit', chamber: 'Kompartemen 4', status: 'Tersortir Otomatis', time: '09:12' },
+  { id: 5, object: 'PCB', qty: '+1 unit', chamber: 'Kompartemen 5', status: 'Tersortir Otomatis', time: '08:40' },
+]
 
 export default function AdminDashboardPage() {
   const [isPending, startTransition] = useTransition()
   const [isExporting, setIsExporting] = useState(false)
-  const [lastUpdated, setLastUpdated] = useState('Baru saja')
+  const [lastUpdated, setLastUpdated] = useState('Memuat...')
   const [priceEntries, setPriceEntries] = useState([])
   const [pricesReady, setPricesReady] = useState(false)
-  const overallCapacityPercent = 74
-  const overallCapacityColor = getCapacityColor(overallCapacityPercent)
+  const { payload, isLive, lastSyncedAt, refresh } = useLiveTelemetry({ pollIntervalMs: 30000 })
+
+  useEffect(() => {
+    if (lastSyncedAt) {
+      setLastUpdated(
+        `${lastSyncedAt.getHours().toString().padStart(2, '0')}:${lastSyncedAt.getMinutes().toString().padStart(2, '0')}:${lastSyncedAt.getSeconds().toString().padStart(2, '0')}`
+      )
+    }
+  }, [lastSyncedAt])
 
   useEffect(() => {
     const syncPrices = () => {
@@ -32,13 +61,81 @@ export default function AdminDashboardPage() {
     }
   }, [])
 
+  const chamberCapacity = useMemo(() => {
+    if (isLive && payload?.compartments?.length) {
+      return payload.compartments.map((c) => ({
+        id: mapSlotToPriceId(c),
+        slot: c.slot_number,
+        name: c.name,
+        shortName: getShortChamberLabel(c),
+        percent: Math.round(Number(c.capacity_percent ?? 0)),
+        weightKg: Number(c.weight_kg ?? 0),
+        units: Number(c.total_units ?? 0),
+        sensorStatus: c.sensor_status || 'NORMAL',
+      }))
+    }
+    return DEMO_CHAMBERS
+  }, [isLive, payload])
+
+  const overallCapacityPercent = useMemo(() => {
+    if (!chamberCapacity.length) return 0
+    const total = chamberCapacity.reduce((sum, c) => sum + c.percent, 0)
+    return Math.round(total / chamberCapacity.length)
+  }, [chamberCapacity])
+  const overallCapacityColor = getCapacityColor(overallCapacityPercent)
+
+  const highestChamber = useMemo(() => {
+    if (!chamberCapacity.length) return null
+    return chamberCapacity.reduce((max, item) => (item.percent > max.percent ? item : max), chamberCapacity[0])
+  }, [chamberCapacity])
+
+  const totalUnitsAll = useMemo(
+    () => chamberCapacity.reduce((sum, c) => sum + c.units, 0),
+    [chamberCapacity]
+  )
+  const totalWeightAll = useMemo(
+    () => Number(chamberCapacity.reduce((sum, c) => sum + c.weightKg, 0).toFixed(2)),
+    [chamberCapacity]
+  )
+
+  const detectionLogs = useMemo(() => {
+    if (isLive && Array.isArray(payload?.recentDetections)) {
+      if (payload.recentDetections.length === 0) return []
+      return payload.recentDetections.slice(0, 6).map((d) => ({
+        id: d.id,
+        object: d.detected_class || d.label,
+        qty: d.status === 'VALID' ? '+1 unit' : 'Ditolak',
+        chamber:
+          d.actuator_code === 'KOMP_1'
+            ? 'Kompartemen 1'
+            : d.actuator_code === 'KOMP_2'
+              ? 'Kompartemen 2'
+              : 'Return Tray',
+        status:
+          d.status === 'VALID'
+            ? `Tersortir (${Math.round(Number(d.confidence || 0) * 100)}%)`
+            : 'Ditolak ke Return Tray',
+        time: formatTimeShort(d.created_at),
+      }))
+    }
+    return DEMO_DETECTION_LOGS
+  }, [isLive, payload])
+
   const valuation = useMemo(() => {
     const configuredPrices = new Map(
       priceEntries
         .filter((entry) => entry.pricePerKg !== '' && Number.isFinite(Number(entry.pricePerKg)))
         .map((entry) => [entry.id, Number(entry.pricePerKg)])
     )
-    const categoryValues = E_WASTE_CATEGORIES.map((category) => ({
+    const activeCategories = isLive
+      ? chamberCapacity.map((c) => ({
+          id: c.id,
+          name: c.shortName === 'Baterai' ? 'Baterai & Power Bank' : c.shortName === 'PCB' ? 'Papan Sirkuit Cetak (PCB)' : c.name,
+          weightKg: c.weightKg,
+        }))
+      : E_WASTE_CATEGORIES
+
+    const categoryValues = activeCategories.map((category) => ({
       ...category,
       pricePerKg: configuredPrices.get(category.id),
       subtotal: configuredPrices.has(category.id)
@@ -52,29 +149,41 @@ export default function AdminDashboardPage() {
       missingCount: categoryValues.length - configuredCount,
       total: categoryValues.reduce((sum, category) => sum + (category.subtotal || 0), 0),
     }
-  }, [priceEntries])
+  }, [priceEntries, isLive, chamberCapacity])
 
-  // Handle Refresh Sensor action
+  // Handle Refresh Sensor action (fetches live /api/telemetry + revalidates server cache)
   const handleRefresh = () => {
     startTransition(async () => {
-      await refreshTelemetry()
+      await Promise.all([refresh(), refreshTelemetry()])
       const now = new Date()
       setLastUpdated(
-        `${now.getHours().toString().padStart(2, '0')}:${now.getMinutes().toString().padStart(2, '0')}`
+        `${now.getHours().toString().padStart(2, '0')}:${now.getMinutes().toString().padStart(2, '0')}:${now.getSeconds().toString().padStart(2, '0')}`
       )
     })
   }
 
-  // Handle Export CSV action
+  // Handle Export CSV action (uses live Supabase records when connected)
   const handleExportCSV = async () => {
     try {
       setIsExporting(true)
-      const data = await exportTelemetryCSV()
-      const blob = new Blob([data.csv], { type: 'text/csv;charset=utf-8;' })
+      let csvContent = ''
+      let filename = `toxiccycle-telemetri-${new Date().toISOString().slice(0, 10)}.csv`
+      if (isLive && detectionLogs.length > 0) {
+        const header = 'ID,Waktu,Objek,Kompartemen,Status\n'
+        const rows = detectionLogs
+          .map((row) => `${row.id},"${row.time}","${row.object}","${row.chamber}","${row.status}"`)
+          .join('\n')
+        csvContent = header + rows
+      } else {
+        const data = await exportTelemetryCSV()
+        csvContent = data.csv
+        filename = data.filename
+      }
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' })
       const url = URL.createObjectURL(blob)
       const link = document.createElement('a')
       link.href = url
-      link.setAttribute('download', data.filename)
+      link.setAttribute('download', filename)
       document.body.appendChild(link)
       link.click()
       document.body.removeChild(link)
@@ -88,16 +197,16 @@ export default function AdminDashboardPage() {
   const metrics = [
     {
       title: 'Total E-Waste Masuk',
-      value: '1.428',
+      value: totalUnitsAll.toLocaleString('id-ID'),
       unit: 'unit',
-      subtext: '+14% periode berjalan',
+      subtext: isLive ? 'Data akumulasi stasiun Supabase' : 'Data simulasi periode berjalan',
       icon: Layers,
     },
     {
       title: 'Berat Akumulasi',
-      value: '28,7',
+      value: totalWeightAll.toLocaleString('id-ID', { minimumFractionDigits: 1, maximumFractionDigits: 2 }),
       unit: 'kg',
-      subtext: 'Total berat sensor dari 5 kompartemen',
+      subtext: `Total berat sensor dari ${chamberCapacity.length} kompartemen`,
       icon: Scale,
     },
     {
@@ -119,31 +228,19 @@ export default function AdminDashboardPage() {
     },
   ]
 
-  // Chamber Capacity Breakdown (5 Kompartemen)
-  const chamberCapacity = [
-    { name: 'Kompartemen 1 — Baterai + Power Bank', percent: 68 },
-    { name: 'Kompartemen 2 — Keyboard + Mouse', percent: 45 },
-    { name: 'Kompartemen 3 — Kabel', percent: 54 },
-    { name: 'Kompartemen 4 — Charger', percent: 38 },
-    { name: 'Kompartemen 5 — PCB', percent: 82 },
-  ]
-
-  // Recent AI & Sensor Detection Log
-  const detectionLogs = [
-    { id: 1, object: 'Baterai + Power Bank', qty: '+1 unit', chamber: 'Kompartemen 1', status: 'Tersortir Otomatis', time: '10:48' },
-    { id: 2, object: 'Keyboard + Mouse', qty: '+1 unit', chamber: 'Kompartemen 2', status: 'Tersortir Otomatis', time: '10:24' },
-    { id: 3, object: 'Kabel', qty: '+1 unit', chamber: 'Kompartemen 3', status: 'Tersortir Otomatis', time: '09:55' },
-    { id: 4, object: 'Charger', qty: '+1 unit', chamber: 'Kompartemen 4', status: 'Tersortir Otomatis', time: '09:12' },
-    { id: 5, object: 'PCB', qty: '+1 unit', chamber: 'Kompartemen 5', status: 'Tersortir Otomatis', time: '08:40' },
-  ]
-
   return (
     <div>
       {/* Top Bar with ONLY 2 clean action buttons */}
       <header className="dashboard-topbar">
         <div className="topbar-heading">
           <h1 className="font-bold text-[32px]">Telemetri IoT</h1>
-          <p className="font-normal text-[16px]">Drop-box cerdas pemilahan limbah elektronik</p>
+          <p className="font-normal text-[16px]">
+            Drop-box cerdas pemilahan limbah elektronik ·{' '}
+            <span style={{ color: isLive ? 'var(--color-primary)' : 'var(--color-text-muted)', fontWeight: 600 }}>
+              {isLive ? 'Live Supabase' : 'Simulasi Lokal'}
+            </span>{' '}
+            · Diperbarui {lastUpdated}
+          </p>
         </div>
 
         <div className="topbar-actions">
@@ -227,7 +324,11 @@ export default function AdminDashboardPage() {
             </tfoot>
           </table>
         </div>
-        <p className="valuation-footnote">Berat yang tampil saat ini masih memakai data contoh kompartemen. Estimasi otomatis dihitung ulang setelah harga acuan disimpan.</p>
+        <p className="valuation-footnote">
+          {isLive
+            ? 'Berat diambil langsung dari sensor Load Cell HX711 di Supabase dan dikalikan harga acuan.'
+            : 'Berat yang tampil saat ini masih memakai data contoh kompartemen. Estimasi otomatis dihitung ulang setelah harga acuan disimpan.'}
+        </p>
       </section>
 
       {/* Main Spacious Grid: Chamber Capacity & AI Detection Logs */}
@@ -283,32 +384,34 @@ export default function AdminDashboardPage() {
           </div>
 
           {/* Highlight Callout: Kompartemen Paling Penuh */}
-          <div className="highest-chamber-callout">
-            <div className="highest-callout-left">
-              <AlertTriangle
-                size={20}
-                className="highest-callout-icon"
-                style={{ color: getCapacityColor(82) }}
-                aria-hidden="true"
-              />
-              <div>
-                <div className="highest-callout-title">
-                  Paling Banyak Terisi: Kompartemen 5 (PCB)
-                </div>
-                <div className="highest-callout-sub">
-                  Kapasitas 82% (8,2 kg) — Mendekati ambang batas kritis penjemputan mitra (maks. 10 kg)
+          {highestChamber && (
+            <div className="highest-chamber-callout">
+              <div className="highest-callout-left">
+                <AlertTriangle
+                  size={20}
+                  className="highest-callout-icon"
+                  style={{ color: getCapacityColor(highestChamber.percent) }}
+                  aria-hidden="true"
+                />
+                <div>
+                  <div className="highest-callout-title">
+                    Paling Banyak Terisi: {highestChamber.name}
+                  </div>
+                  <div className="highest-callout-sub">
+                    Kapasitas {highestChamber.percent}% ({highestChamber.weightKg.toLocaleString('id-ID', { maximumFractionDigits: 2 })} kg) — {highestChamber.percent >= 80 ? 'Mendekati ambang batas kritis (80%)' : 'Dalam batas aman operasional'}
+                  </div>
                 </div>
               </div>
+              <span
+                className="highest-callout-badge"
+                style={{ backgroundColor: getCapacityColor(highestChamber.percent), color: '#fff' }}
+              >
+                {highestChamber.percent}% Tertinggi
+              </span>
             </div>
-            <span
-              className="highest-callout-badge"
-              style={{ backgroundColor: getCapacityColor(82), color: '#fff' }}
-            >
-              82% Tertinggi
-            </span>
-          </div>
+          )}
 
-          {/* Grafik Komparasi Keterisian 5 Kompartemen */}
+          {/* Grafik Komparasi Keterisian Antar Kompartemen */}
           <div className="comparison-barchart">
             <div className="barchart-header">
               <span className="barchart-title font-semibold text-[14px]">
@@ -337,7 +440,7 @@ export default function AdminDashboardPage() {
               {/* Vertical Bars */}
               {chamberCapacity.map((c) => {
                 const capacityColor = getCapacityColor(c.percent)
-                const isMax = c.percent === 82 // Kompartemen 5 PCB
+                const isMax = highestChamber && c.name === highestChamber.name
                 return (
                   <div key={c.name} className={`barchart-col ${isMax ? 'is-max' : ''}`}>
                     <span className="barchart-val-tag" style={{ color: capacityColor }}>
@@ -359,16 +462,15 @@ export default function AdminDashboardPage() {
 
             {/* X-Axis Labels */}
             <div className="barchart-label-row">
-              {chamberCapacity.map((c, idx) => {
+              {chamberCapacity.map((c) => {
                 const capacityColor = getCapacityColor(c.percent)
-                const isMax = c.percent === 82
-                const shortNames = ['Baterai', 'Keyboard', 'Kabel', 'Charger', 'PCB']
+                const isMax = highestChamber && c.name === highestChamber.name
                 return (
                   <div key={c.name} className={`barchart-label-item ${isMax ? 'is-max' : ''}`}>
                     <span className="barchart-col-title" style={{ color: capacityColor }}>
-                      {shortNames[idx]}
+                      {c.shortName}
                     </span>
-                    <span className="barchart-col-sub">Komp {idx + 1}</span>
+                    <span className="barchart-col-sub">Komp {c.slot}</span>
                   </div>
                 )
               })}
@@ -407,23 +509,29 @@ export default function AdminDashboardPage() {
           </div>
 
           <div className="activity-list">
-            {detectionLogs.map((log) => (
-              <div key={log.id} className="activity-row rounded-xl">
-                <div className="activity-left">
-                  <span className="activity-dot" aria-hidden="true" />
-                  <div className="activity-details">
-                    <span className="activity-item-title font-normal text-[16px]">
-                      {log.object} <strong style={{ color: 'var(--color-primary)', fontSize: '13px' }}>({log.qty})</strong>
-                    </span>
-                    <span className="activity-item-chamber font-medium text-[13px]">{log.chamber}</span>
+            {detectionLogs.length === 0 ? (
+              <p className="font-normal text-[14px]" style={{ color: 'var(--color-text-muted)', padding: '1rem 0' }}>
+                Belum ada riwayat deteksi AI pada stasiun ini. Letakkan objek di tray kamera untuk mulai mencatat.
+              </p>
+            ) : (
+              detectionLogs.map((log) => (
+                <div key={log.id} className="activity-row rounded-xl">
+                  <div className="activity-left">
+                    <span className="activity-dot" aria-hidden="true" />
+                    <div className="activity-details">
+                      <span className="activity-item-title font-normal text-[16px]">
+                        {log.object} <strong style={{ color: 'var(--color-primary)', fontSize: '13px' }}>({log.qty})</strong>
+                      </span>
+                      <span className="activity-item-chamber font-medium text-[13px]">{log.chamber}</span>
+                    </div>
+                  </div>
+                  <div className="activity-right">
+                    <span className="activity-status-tag font-semibold text-[13px]">{log.status}</span>
+                    <time className="activity-timestamp font-medium text-[13px]">{log.time}</time>
                   </div>
                 </div>
-                <div className="activity-right">
-                  <span className="activity-status-tag font-semibold text-[13px]">{log.status}</span>
-                  <time className="activity-timestamp font-medium text-[13px]">{log.time}</time>
-                </div>
-              </div>
-            ))}
+              ))
+            )}
           </div>
         </div>
       </section>

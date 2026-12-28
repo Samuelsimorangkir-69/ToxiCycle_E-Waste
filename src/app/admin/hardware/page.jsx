@@ -17,11 +17,20 @@ import {
   triggerCalibrateScale,
   triggerTestFlapServo,
 } from '@/backend/actions/admin'
+import { formatTimeShort, useLiveTelemetry } from '@/frontend/utils/telemetry-client'
 
 export default function HardwarePage() {
   const [isPending, startTransition] = useTransition()
   const [activeAction, setActiveAction] = useState(null)
   const [feedback, setFeedback] = useState(null)
+  const { payload, isLive, refresh } = useLiveTelemetry({ pollIntervalMs: 30000 })
+
+  const rpiStatus = isLive ? payload?.station?.rpi_status || 'ONLINE' : 'ONLINE (Simulasi)'
+  const espStatus = isLive ? payload?.station?.esp32_status || 'ONLINE' : 'ONLINE (Simulasi)'
+  const hasSensorError = Boolean(
+    isLive && payload?.compartments?.some((c) => c.sensor_status === 'SENSOR_ERROR')
+  )
+  const lastHeartbeat = isLive ? formatTimeShort(payload?.station?.last_heartbeat_at) : 'Simulasi'
 
   const handleAction = (actionType, actionFn, actionName) => {
     setActiveAction(actionType)
@@ -41,6 +50,7 @@ export default function HardwarePage() {
               second: '2-digit',
             }),
           })
+          refresh()
         } else {
           setFeedback({
             type: 'error',
@@ -65,7 +75,12 @@ export default function HardwarePage() {
       {/* Top Header */}
       <header className="hardware-header">
         <h1 className="font-bold text-[32px]">Pusat Kontrol Perangkat Keras</h1>
-        <p className="font-normal text-[16px]">Manajemen simpul komputasi Raspberry Pi 4 dan mikrokontroler ESP32</p>
+        <p className="font-normal text-[16px]">
+          Manajemen simpul komputasi Raspberry Pi 4 dan mikrokontroler ESP32 ·{' '}
+          <strong style={{ color: isLive ? 'var(--color-primary)' : 'var(--color-text-muted)' }}>
+            {isLive ? `Live Supabase (Heartbeat ${lastHeartbeat})` : 'Mode Simulasi Lokal'}
+          </strong>
+        </p>
       </header>
 
       {/* Main Responsive Grid Layout */}
@@ -96,7 +111,7 @@ export default function HardwarePage() {
                 <div>
                   <div className="node-status-badge font-semibold text-[13px] rounded-xl">
                     <span className="pulse-dot-emerald" aria-hidden="true" />
-                    <span>Terhubung / Aktif</span>
+                    <span>{rpiStatus}</span>
                   </div>
                 </div>
               </article>
@@ -118,7 +133,7 @@ export default function HardwarePage() {
                 <div>
                   <div className="node-status-badge font-semibold text-[13px] rounded-xl">
                     <span className="pulse-dot-emerald" aria-hidden="true" />
-                    <span>Terhubung / Aktif</span>
+                    <span>{espStatus}</span>
                   </div>
                 </div>
               </article>
@@ -146,7 +161,7 @@ export default function HardwarePage() {
                 <div>
                   <span className="sensor-health-badge font-semibold text-[13px] rounded-xl">
                     <CheckCircle2 size={15} aria-hidden="true" />
-                    <span>ONLINE / KALIBRASI NORMAL</span>
+                    <span>{hasSensorError ? 'PERIKSA KABEL HC-SR04 (SENSOR_ERROR)' : 'ONLINE / KALIBRASI NORMAL'}</span>
                   </span>
                 </div>
               </article>
@@ -165,7 +180,7 @@ export default function HardwarePage() {
                 <div>
                   <span className="sensor-health-badge font-semibold text-[13px] rounded-xl">
                     <CheckCircle2 size={15} aria-hidden="true" />
-                    <span>ONLINE / KALIBRASI NORMAL</span>
+                    <span>{hasSensorError ? 'PERIKSA KABEL HC-SR04 (SENSOR_ERROR)' : 'ONLINE / KALIBRASI NORMAL'}</span>
                   </span>
                 </div>
               </article>

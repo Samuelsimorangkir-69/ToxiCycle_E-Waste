@@ -1,8 +1,9 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Radio, Scale, ShieldCheck, AlertTriangle, TrendingUp, Layers, CheckCircle2 } from 'lucide-react'
 import { getCapacityColor } from '@/frontend/utils/capacity-color'
+import { formatTimeShort, getShortChamberLabel, useLiveTelemetry } from '@/frontend/utils/telemetry-client'
 
 const chambersData = [
   {
@@ -190,9 +191,109 @@ const chambersData = [
 export default function KompartemenDetailPage() {
   const [selectedId, setSelectedId] = useState('chamber-1')
   const [hoveredIndex, setHoveredIndex] = useState(null)
+  const { payload, isLive } = useLiveTelemetry({ pollIntervalMs: 30000 })
+
+  const activeChambersList = useMemo(() => {
+    if (!isLive || !payload?.compartments?.length) {
+      return chambersData
+    }
+
+    const detections = Array.isArray(payload.recentDetections) ? payload.recentDetections : []
+    const telemetry = Array.isArray(payload.recentTelemetry) ? payload.recentTelemetry : []
+
+    return payload.compartments.map((c) => {
+      const cap = Math.round(Number(c.capacity_percent ?? 0))
+      const isErr = c.sensor_status === 'SENSOR_ERROR'
+      const isFull = c.sensor_status === 'FULL' || cap >= 80
+      const shortName = getShortChamberLabel(c)
+
+      const compDetections = detections
+        .filter((d) => d.compartment_id === c.id || d.actuator_code === c.actuator_code)
+        .slice(0, 5)
+        .map((d) => ({
+          id: d.id,
+          name: d.detected_class || shortName,
+          qty: d.status === 'VALID' ? '+1 unit' : 'Ditolak',
+          time: formatTimeShort(d.created_at),
+          status:
+            d.status === 'VALID'
+              ? `Tersortir (${Math.round(Number(d.confidence || 0) * 100)}%)`
+              : 'Ditolak',
+        }))
+
+      const compTelemetry = telemetry
+        .filter((t) => t.compartment_id === c.id && t.capacity_percent !== null)
+        .slice(0, 7)
+        .reverse()
+
+      const weeklyTrend = compTelemetry.length
+        ? compTelemetry.map((t, idx, arr) => {
+            const d = new Date(t.recorded_at)
+            const p = Math.round(Number(t.capacity_percent ?? 0))
+            const prevP = idx > 0 ? Math.round(Number(arr[idx - 1].capacity_percent ?? 0)) : p
+            const diff = p - prevP
+            return {
+              day: d.toLocaleDateString('id-ID', { weekday: 'short' }),
+              date: formatTimeShort(t.recorded_at),
+              percent: p,
+              weight: Number((Number(t.weight_grams || 0) / 1000).toFixed(2)),
+              diff: `${diff >= 0 ? '+' : ''}${diff}%`,
+            }
+          })
+        : [
+            {
+              day: 'Hari ini',
+              date: formatTimeShort(c.updated_at),
+              percent: cap,
+              weight: Number(c.weight_kg ?? 0),
+              diff: '+0%',
+            },
+          ]
+
+      const firstPct = weeklyTrend[0]?.percent ?? cap
+      const lastPct = weeklyTrend[weeklyTrend.length - 1]?.percent ?? cap
+      const delta7d = lastPct - firstPct
+
+      return {
+        id: `chamber-${c.slot_number}`,
+        tabLabel: `Kompartemen ${c.slot_number}`,
+        itemName: shortName,
+        title: c.name,
+        category: c.category,
+        capacityPercent: cap,
+        ultrasonicDistance: isErr ? 'ERR' : Number(c.ultrasonic_cm ?? c.max_height_cm ?? 0),
+        ultrasonicUnit: isErr ? '' : 'cm',
+        ultrasonicMeta: isErr
+          ? 'Sensor HC-SR04 gagal membaca jarak (periksa kabel Echo/Trig)'
+          : `Jarak sisa deteksi sensor ultrasonik (tinggi ruang ${Number(c.max_height_cm ?? 100)} cm, batas penuh ${Number(c.full_threshold_cm ?? 10)} cm)`,
+        loadCellWeight: Number(c.weight_kg ?? 0),
+        loadCellUnit: 'kg',
+        loadCellLimit: Number(c.max_weight_kg ?? 10),
+        loadCellMeta: `Berat aktual sensor load cell HX711 (batas aman ${Number(c.max_weight_kg ?? 10)} kg)`,
+        totalUnits: Number(c.total_units ?? 0),
+        status: isErr
+          ? 'Gangguan Sensor Ultrasonik'
+          : isFull
+            ? 'Mendekati / Mencapai Batas Kritis'
+            : 'Kapasitas Aman Terkendali',
+        statusTone: isErr || isFull ? 'warning' : 'safe',
+        accentColor: isErr || isFull ? 'oklch(0.75 0.18 80)' : 'oklch(0.72 0.18 152)',
+        growth7d: `${delta7d >= 0 ? '+' : ''}${delta7d}%`,
+        growthDesc: 'Data telemetri langsung Supabase',
+        recentActivities: compDetections,
+        weeklyTrend,
+      }
+    })
+  }, [isLive, payload])
+
+  useEffect(() => {
+    if (activeChambersList.length && !activeChambersList.some((c) => c.id === selectedId)) {
+      setSelectedId(activeChambersList[0].id)
+    }
+  }, [activeChambersList, selectedId])
 
   const activeChamber =
-    chambersData.find((c) => c.id === selectedId) || chambersData[0]
+    activeChambersList.find((c) => c.id === selectedId) || activeChambersList[0]
   const capacityColor = getCapacityColor(activeChamber.capacityPercent)
 
   // Circle SVG Math (Radius: 88, Circumference: 2 * PI * 88 = 552.92)
@@ -202,9 +303,9 @@ export default function KompartemenDetailPage() {
     circumference * (1 - activeChamber.capacityPercent / 100)
 
   // 7-Day Trend Chart SVG Math (ViewBox: 0 0 680 200)
-  // X: 50 to 650 (step 100). Y: 0% = 165, 100% = 25. (Height range = 140)
+  const stepX = activeChamber.weeklyTrend.length > 1 ? 600 / (activeChamber.weeklyTrend.length - 1) : 0
   const trendPoints = activeChamber.weeklyTrend.map((item, idx) => {
-    const x = 50 + idx * 100
+    const x = activeChamber.weeklyTrend.length > 1 ? 50 + idx * stepX : 350
     const y = 25 + (100 - item.percent) * 1.4
     return { ...item, x, y }
   })
@@ -232,7 +333,7 @@ export default function KompartemenDetailPage() {
           role="tablist"
           aria-label="Pilihan Kompartemen Sensor"
         >
-          {chambersData.map((chamber) => {
+          {activeChambersList.map((chamber) => {
             const isSelected = chamber.id === selectedId
             return (
               <button
@@ -412,36 +513,42 @@ export default function KompartemenDetailPage() {
           </div>
 
           <div className="chamber-log-list">
-            {activeChamber.recentActivities.map((act) => (
-              <div key={act.id} className="chamber-log-item">
-                <div className="chamber-log-left">
-                  <span
-                    className="chamber-log-dot"
-                    style={{ backgroundColor: activeChamber.accentColor }}
-                    aria-hidden="true"
-                  />
-                  <div>
-                    <span className="chamber-log-name font-medium text-[14px]">{act.name}</span>
-                    <strong className="chamber-log-qty">({act.qty})</strong>
+            {activeChamber.recentActivities.length === 0 ? (
+              <p className="font-normal text-[14px]" style={{ color: 'var(--color-text-muted)', padding: '0.75rem 0' }}>
+                Belum ada riwayat deteksi masuk untuk {activeChamber.tabLabel}.
+              </p>
+            ) : (
+              activeChamber.recentActivities.map((act) => (
+                <div key={act.id} className="chamber-log-item">
+                  <div className="chamber-log-left">
+                    <span
+                      className="chamber-log-dot"
+                      style={{ backgroundColor: activeChamber.accentColor }}
+                      aria-hidden="true"
+                    />
+                    <div>
+                      <span className="chamber-log-name font-medium text-[14px]">{act.name}</span>
+                      <strong className="chamber-log-qty">({act.qty})</strong>
+                    </div>
+                  </div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                    <span
+                      className="font-medium text-[12px]"
+                      style={{
+                        padding: '3px 8px',
+                        borderRadius: 'var(--radius-sm)',
+                        backgroundColor: 'var(--color-surface-elevated)',
+                        color: 'var(--color-primary)',
+                        border: '1px solid var(--color-border-subtle)',
+                      }}
+                    >
+                      {act.status}
+                    </span>
+                    <time className="chamber-log-time">{act.time}</time>
                   </div>
                 </div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                  <span
-                    className="font-medium text-[12px]"
-                    style={{
-                      padding: '3px 8px',
-                      borderRadius: 'var(--radius-sm)',
-                      backgroundColor: 'var(--color-surface-elevated)',
-                      color: 'var(--color-primary)',
-                      border: '1px solid var(--color-border-subtle)',
-                    }}
-                  >
-                    {act.status}
-                  </span>
-                  <time className="chamber-log-time">{act.time}</time>
-                </div>
-              </div>
-            ))}
+              ))
+            )}
           </div>
         </div>
       </section>
