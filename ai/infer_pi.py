@@ -9,9 +9,11 @@ import argparse
 import json
 import os
 import re
+import threading
 import time
 import urllib.error
 import urllib.request
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 import cv2
@@ -32,6 +34,26 @@ DEFAULT_PT_MODEL = BASE_DIR / "models" / "best.pt"
 # Sesuai dokumen penyelarasan perangkat: ambang penolakan baku 0.50 (50%)
 DEFAULT_CONF_THRESHOLD = 0.50
 DEFAULT_BAUDRATE = 115200
+DEFAULT_UI_PORT = 8080
+DISPLAY_HTML_PATH = BASE_DIR / "display.html"
+
+DISPLAY_MESSAGES = {
+    "Baterai": (
+        "Ini adalah sampah elektronik (Baterai) yang mengandung logam berat dan bahan kimia "
+        "berbahaya bagi lingkungan. Sampah diterima dan diarahkan ke Kompartemen 1."
+    ),
+    "PCB": (
+        "Ini adalah sampah elektronik (PCB) yang dapat merusak lingkungan jika dibuang sembarangan, "
+        "namun bernilai tinggi untuk didaur ulang. Diarahkan ke Kompartemen 2."
+    ),
+    "REJECT": (
+        "Objek tidak dikenali sebagai sampah elektronik (Baterai / PCB). "
+        "Benda ditolak dan dikembalikan melalui Return Tray."
+    ),
+    "IDLE": (
+        "Letakkan sampah elektronik (Baterai atau PCB) di area kamera untuk dikenali dan dipilah otomatis."
+    ),
+}
 
 COMPARTMENT_ROUTING = {
     "Baterai": {
@@ -220,6 +242,159 @@ class Esp32SerialBridge:
             self.conn.close()
 
 
+class LocalDisplayServer:
+    """Built-in lightweight HTTP server for the Raspberry Pi 7-inch LCD Kiosk UI."""
+
+    def __init__(self, port=DEFAULT_UI_PORT, station_code="TC-PBL-01", esp32_connected=False):
+        self.port = port
+        self._lock = threading.Lock()
+        self._frame_cond = threading.Condition()
+        self._frame_seq = 0
+        self._latest_jpeg = None
+        self._state = {
+            "status": "IDLE",
+            "classification": "Menunggu Objek",
+            "waste_type": "—",
+            "compartment": "—",
+            "accepted_text": "Menunggu Objek",
+            "confidence": 0.0,
+            "station_code": station_code,
+            "esp32_connected": esp32_connected,
+            "message": DISPLAY_MESSAGES["IDLE"],
+            "updated_at": time.time(),
+        }
+        self._server = None
+        self._thread = None
+
+    def update_frame(self, bgr_frame):
+        ok, buf = cv2.imencode(".jpg", bgr_frame, [int(cv2.IMWRITE_JPEG_QUALITY), 70])
+        if ok:
+            jpg = buf.tobytes()
+            with self._frame_cond:
+                self._latest_jpeg = jpg
+                self._frame_seq += 1
+                self._frame_cond.notify_all()
+
+    def update_state(self, state_output, station_code="TC-PBL-01", esp32_connected=False):
+        status = state_output.get("status", "IDLE")
+        kelas = state_output.get("kelas")
+        confidence = float(state_output.get("confidence") or 0.0)
+
+        if status == "VALID" and kelas in COMPARTMENT_ROUTING:
+            target = COMPARTMENT_ROUTING[kelas]
+            payload = {
+                "status": "VALID",
+                "classification": "Elektronik",
+                "waste_type": kelas,
+                "compartment": str(target["kompartemen"]),
+                "accepted_text": "Diterima",
+                "confidence": confidence,
+                "station_code": station_code,
+                "esp32_connected": esp32_connected,
+                "message": DISPLAY_MESSAGES.get(kelas, DISPLAY_MESSAGES["IDLE"]),
+                "updated_at": time.time(),
+            }
+        elif status == "REJECT":
+            payload = {
+                "status": "REJECT",
+                "classification": "Bukan Elektronik",
+                "waste_type": "Tidak Dikenali",
+                "compartment": "Return Tray",
+                "accepted_text": "Ditolak",
+                "confidence": confidence,
+                "station_code": station_code,
+                "esp32_connected": esp32_connected,
+                "message": DISPLAY_MESSAGES["REJECT"],
+                "updated_at": time.time(),
+            }
+        else:
+            payload = {
+                "status": "IDLE",
+                "classification": "Menunggu Objek",
+                "waste_type": "—",
+                "compartment": "—",
+                "accepted_text": "Menunggu Objek",
+                "confidence": 0.0,
+                "station_code": station_code,
+                "esp32_connected": esp32_connected,
+                "message": DISPLAY_MESSAGES["IDLE"],
+                "updated_at": time.time(),
+            }
+
+        with self._lock:
+            self._state = payload
+
+    def get_state_json(self):
+        with self._lock:
+            return json.dumps(self._state, ensure_ascii=False).encode("utf-8")
+
+    def start(self):
+        display_server = self
+
+        class KioskHandler(BaseHTTPRequestHandler):
+            def log_message(self, format, *args):
+                return
+
+            def do_GET(self):
+                path = self.path.split("?", 1)[0]
+                if path in ("/", "/index.html"):
+                    if not DISPLAY_HTML_PATH.exists():
+                        self.send_error(404, "display.html tidak ditemukan")
+                        return
+                    body = DISPLAY_HTML_PATH.read_bytes()
+                    self.send_response(200)
+                    self.send_header("Content-Type", "text/html; charset=utf-8")
+                    self.send_header("Content-Length", str(len(body)))
+                    self.end_headers()
+                    self.wfile.write(body)
+                elif path == "/api/status":
+                    body = display_server.get_state_json()
+                    self.send_response(200)
+                    self.send_header("Content-Type", "application/json; charset=utf-8")
+                    self.send_header("Cache-Control", "no-store")
+                    self.send_header("Content-Length", str(len(body)))
+                    self.end_headers()
+                    self.wfile.write(body)
+                elif path == "/video_feed":
+                    self.send_response(200)
+                    self.send_header("Cache-Control", "no-store, no-cache, must-revalidate")
+                    self.send_header("Content-Type", "multipart/x-mixed-replace; boundary=frame")
+                    self.end_headers()
+                    last_seq = -1
+                    try:
+                        while True:
+                            with display_server._frame_cond:
+                                display_server._frame_cond.wait_for(
+                                    lambda: display_server._frame_seq != last_seq,
+                                    timeout=1.0,
+                                )
+                                jpg = display_server._latest_jpeg
+                                last_seq = display_server._frame_seq
+                            if jpg is not None:
+                                header = (
+                                    b"--frame\r\n"
+                                    b"Content-Type: image/jpeg\r\n"
+                                    + f"Content-Length: {len(jpg)}\r\n\r\n".encode("ascii")
+                                )
+                                self.wfile.write(header + jpg + b"\r\n")
+                                self.wfile.flush()
+                    except (BrokenPipeError, ConnectionResetError, OSError):
+                        return
+                else:
+                    self.send_error(404, "Not Found")
+
+        ThreadingHTTPServer.allow_reuse_address = True
+        self._server = ThreadingHTTPServer(("0.0.0.0", self.port), KioskHandler)
+        self._thread = threading.Thread(target=self._server.serve_forever, daemon=True)
+        self._thread.start()
+        print(f"[LCD UI] Display 7-inch tersedia di http://127.0.0.1:{self.port}", flush=True)
+
+    def stop(self):
+        if self._server is not None:
+            self._server.shutdown()
+            self._server.server_close()
+
+
 class TrayOccupancyDetector:
     """Detect whether the drop-box input tray is empty (IDLE) or holds an unknown object."""
 
@@ -296,7 +471,7 @@ def post_to_api(api_url, device_key, payload):
         return False
 
 
-def capture_and_scan_once(model, source, conf_threshold, imgsz, num_frames=5):
+def capture_and_scan_once(model, source, conf_threshold, imgsz, num_frames=5, display_server=None):
     """Open camera on demand, flush buffer, pick best frame detection, then release camera."""
     cap_source = int(source) if str(source).isdigit() else source
     cap = cv2.VideoCapture(cap_source)
@@ -325,6 +500,8 @@ def capture_and_scan_once(model, source, conf_threshold, imgsz, num_frames=5):
             if not ok or frame is None:
                 continue
             results = model.predict(source=frame, imgsz=imgsz, conf=0.25, verbose=False)
+            if display_server is not None:
+                display_server.update_frame(results[0].plot())
             decision = decide_routing(results[0], conf_threshold=conf_threshold)
             if decision["status"] == "VALID":
                 if best_valid is None or decision["confidence"] > best_valid["confidence"]:
@@ -349,14 +526,17 @@ def run_event_driven_inference(
     device_key="",
     station_code="TC-PBL-01",
     scan_frames=5,
+    display_server=None,
 ):
     """Standby mode: wait for ESP32 'DETECT' trigger, open camera, classify, reply '1'/'2'/'0'."""
     print(
         f"Mode Event-Driven aktif (Standby menunggu sinyal 'DETECT' dari ESP32 | "
-        f"source={source}, conf_threshold={conf_threshold:.2f}, db_api={'AKTIF' if api_url else 'OFF'}). "
+        f"source={source}, conf_threshold={conf_threshold:.2f}, db_api={'AKTIF' if api_url else 'OFF'}, "
+        f"lcd_ui={'http://127.0.0.1:' + str(display_server.port) if display_server else 'OFF'}). "
         f"Tekan Ctrl+C untuk berhenti.",
         flush=True,
     )
+    hold_display_until = 0.0
     try:
         while True:
             telemetry_lines, detect_triggered = esp_bridge.poll_events(print_log=show_esp_log)
@@ -373,6 +553,10 @@ def run_event_driven_inference(
                         },
                     )
 
+            if display_server is not None and hold_display_until > 0 and time.time() >= hold_display_until:
+                display_server.update_state({"status": "IDLE"}, station_code=station_code, esp32_connected=True)
+                hold_display_until = 0.0
+
             if detect_triggered:
                 try:
                     decision = capture_and_scan_once(
@@ -381,6 +565,7 @@ def run_event_driven_inference(
                         conf_threshold=conf_threshold,
                         imgsz=imgsz,
                         num_frames=scan_frames,
+                        display_server=display_server,
                     )
                 except Exception as err:
                     print(f"[ERROR] Gagal scan kamera saat DETECT: {err}", flush=True)
@@ -392,6 +577,10 @@ def run_event_driven_inference(
                         "kelas": None,
                         "confidence": 0.0,
                     }
+
+                if display_server is not None:
+                    display_server.update_state(decision, station_code=station_code, esp32_connected=True)
+                    hold_display_until = time.time() + 4.5
 
                 print(json.dumps(decision, ensure_ascii=False), flush=True)
                 if api_url:
@@ -437,8 +626,10 @@ def run_camera_inference(
     esp_bridge=None,
     stable_frames=3,
     cooldown_sec=1.5,
-    idle_diff=0.04,
+    idle_diff=0.08,
     show_esp_log=False,
+    display_server=None,
+    station_code="TC-PBL-01",
 ):
     cap_source = int(source) if str(source).isdigit() else source
     cap = cv2.VideoCapture(cap_source)
@@ -447,8 +638,9 @@ def run_camera_inference(
 
     print(
         f"Deteksi aktif (source={source}, conf_threshold={conf_threshold:.2f}, "
-        f"esp32={'AKTIF' if esp_bridge else 'OFF'}, headless={headless}). "
-        f"Tekan Ctrl+C / 'q' untuk berhenti."
+        f"esp32={'AKTIF' if esp_bridge else 'OFF'}, "
+        f"lcd_ui={'http://127.0.0.1:' + str(display_server.port) if display_server else 'OFF'}, "
+        f"headless={headless}). Tekan Ctrl+C / 'q' untuk berhenti."
     )
 
     tray_detector = TrayOccupancyDetector(diff_ratio_threshold=idle_diff)
@@ -468,6 +660,8 @@ def run_camera_inference(
 
             if warmup_remaining > 0:
                 tray_detector.check_occupied(frame)
+                if display_server is not None:
+                    display_server.update_frame(frame)
                 warmup_remaining -= 1
                 continue
 
@@ -479,7 +673,7 @@ def run_camera_inference(
             if decision["status"] == "VALID":
                 candidate_cmd = decision["serial_cmd"]
                 state_output = decision
-            elif occupied or decision["confidence"] >= 0.25:
+            elif occupied:
                 candidate_cmd = "0"
                 state_output = decision
             else:
@@ -490,6 +684,14 @@ def run_camera_inference(
                     "label": "TRAY KOSONG (MENUNGGU OBJEK)",
                     "diff_ratio": round(diff_ratio, 4),
                 }
+
+            if display_server is not None:
+                display_server.update_frame(results[0].plot())
+                display_server.update_state(
+                    state_output,
+                    station_code=station_code,
+                    esp32_connected=esp_bridge is not None,
+                )
 
             if candidate_cmd is not None and candidate_cmd == pending_cmd:
                 stable_count += 1
@@ -657,11 +859,26 @@ def main():
     image_exts = {".jpg", ".jpeg", ".png", ".bmp", ".webp"}
     is_image = src_path.exists() and src_path.suffix.lower() in image_exts
 
+    display_server = None
+    if not is_image and not args.no_ui:
+        display_server = LocalDisplayServer(
+            port=args.ui_port,
+            station_code=args.station_code,
+            esp32_connected=False,
+        )
+        display_server.start()
+
     # Pada uji 1 gambar, serial hanya aktif jika --serial-port diisi manual (menghindari gerak tidak sengaja)
     use_serial = (not args.no_serial) and (not is_image or args.serial_port != "auto")
     esp_bridge = None
     if use_serial:
         esp_bridge = Esp32SerialBridge(port=args.serial_port, baudrate=args.baudrate)
+        if display_server is not None:
+            display_server.update_state(
+                {"status": "IDLE"},
+                station_code=args.station_code,
+                esp32_connected=True,
+            )
 
     try:
         if is_image:
@@ -683,6 +900,7 @@ def main():
                 api_url=args.api_url,
                 device_key=args.device_key,
                 station_code=args.station_code,
+                display_server=display_server,
             )
         else:
             run_camera_inference(
@@ -697,8 +915,12 @@ def main():
                 cooldown_sec=args.cooldown,
                 idle_diff=args.idle_diff,
                 show_esp_log=args.show_esp_log,
+                display_server=display_server,
+                station_code=args.station_code,
             )
     finally:
+        if display_server is not None:
+            display_server.stop()
         if esp_bridge is not None:
             esp_bridge.close()
 
