@@ -39,8 +39,8 @@ Dikembangkan oleh tim **PBLIF3-PC04** — Jurusan Teknik Informatika, Politeknik
 | Perangkat | Pin ESP32 | Keterangan |
 | :--- | :--- | :--- |
 | **US_TRIGGER (HC-SR04 #3 — Pintu Masuk)** | `TRIG = GPIO 23`, `ECHO = GPIO 34` | Menghadap area pintu masuk (`3–15 cm`). `ECHO` **wajib** memakai pembagi tegangan resistor (`5V → ~3.3V`). |
-| **HC-SR04 #1 (Level Komp 1 - Baterai)** | `TRIG = GPIO 13`, `ECHO = GPIO 14` | Membaca sisa ruang kompartemen 1 (`batas penuh <= 10.0 cm`). |
-| **HC-SR04 #2 (Level Komp 2 - PCB)** | `TRIG = GPIO 27`, `ECHO = GPIO 26` | Membaca sisa ruang kompartemen 2 (`batas penuh <= 10.0 cm`). |
+| **HC-SR04 #1 (Level Komp 1 - Baterai)** | `TRIG = GPIO 13`, `ECHO = GPIO 14` | Membaca sisa ruang kompartemen 1 (tinggi kotak `25 cm`, batas penuh `<= 5.0 cm` / `>= 80%`). |
+| **HC-SR04 #2 (Level Komp 2 - PCB)** | `TRIG = GPIO 27`, `ECHO = GPIO 26` | Membaca sisa ruang kompartemen 2 (tinggi kotak `25 cm`, batas penuh `<= 5.0 cm` / `>= 80%`). |
 | **Load Cell HX711 #1 & #2** | `DT=32, SCK=33` & `DT=19, SCK=21` | Mengukur berat masing-masing kompartemen (gram). |
 | **Servo 1 (Pintu Penutup)** | `GPIO 18` | `0°` (Tutup/Standby), `90°` (Buka menjatuhkan sampah). |
 | **Servo 2 (Corong / Seluncuran)** | `GPIO 25` | `35°` (Komp 1), `90°` (Return Tray / Siaga), `145°` (Komp 2). |
@@ -49,21 +49,20 @@ Dikembangkan oleh tim **PBLIF3-PC04** — Jurusan Teknik Informatika, Politeknik
 
 ## ⚙️ Cara Kerja Sistem Secara Rinci
 
-### 1. Tahap Deteksi & Klasifikasi AI (Raspberry Pi 4 + Webcam)
-1. Saat **Raspberry Pi dicolokkan ke listrik**, service latar belakang `toxicycle-ai` ([`ai/setup_autostart_pi.sh`](./ai/setup_autostart_pi.sh)) berjalan otomatis dan Chromium mode layar penuh ([`ai/setup_kiosk_lcd.sh`](./ai/setup_kiosk_lcd.sh)) langsung menampilkan antarmuka **LCD 7-Inch** ([`ai/display.html`](./ai/display.html)) pada `http://127.0.0.1:8080`.
-2. Webcam **Logitech C270** terus menangkap gambar tray secara *asynchronous* pada thread terpisah (`AsyncCameraStream` ~25 FPS) agar live feed kamera di layar LCD tetap mulus saat AI menghitung maupun saat servo bergerak.
-3. Model **YOLOv8n ONNX (`416×416`)** di [`ai/infer_pi.py`](./ai/infer_pi.py) menganalisis frame dengan batas ambang **Confidence Threshold = `0.50` (50%)**:
-   - **Tray Kosong (`IDLE`):** Perubahan piksel kecil dan tidak ada objek → servo diam (*standby*).
-   - **`Baterai` (`conf ≥ 0.50`):** Status **`Diterima`**, `Klasifikasi: Elektronik`, `Kompartemen: 1`, Pi mengirim karakter **`'1'`** ke ESP32.
-   - **`PCB` (`conf ≥ 0.50`):** Status **`Diterima`**, `Klasifikasi: Elektronik`, `Kompartemen: 2`, Pi mengirim karakter **`'2'`** ke ESP32.
+### 1. Tahap Deteksi & Klasifikasi AI (Event-Driven Raspberry Pi 4 + Webcam)
+1. **Mode Standby:** Kamera di Raspberry Pi dalam kondisi diam (tidak menjalankan YOLOv8) sehingga hemat CPU dan tidak mengirim spam ke database.
+2. **Pemicu Sensor (`DETECT`):** ESP32 membaca sensor `US_TRIGGER` (`GPIO 23/34`) setiap `200 ms`. Ketika objek diletakkan di atas pintu penutup pada jarak **`3–15 cm`** secara stabil selama **`~1 detik`** (`5 × 200 ms`), ESP32 mengirim sinyal serial **`DETECT`** ke Raspberry Pi.
+3. **Scan AI On-Demand:** Saat menerima `DETECT`, [`ai/infer_pi.py`](./ai/infer_pi.py) membuka webcam, membuang 3 frame awal agar pencahayaan stabil, mengambil **5 frame terbaik**, lalu langsung menutup kamera kembali. Model **YOLOv8n ONNX (`416×416`)** mengevaluasi hasil dengan batas **Confidence Threshold = `0.50` (50%)**:
+   - **`Baterai` (`conf ≥ 0.50`):** Status **`Diterima`**, `Kompartemen: 1`, Pi mengirim karakter **`'1'`** ke ESP32.
+   - **`PCB` (`conf ≥ 0.50`):** Status **`Diterima`**, `Kompartemen: 2`, Pi mengirim karakter **`'2'`** ke ESP32.
    - **Benda non-elektronik / `conf < 0.50`:** Status **`Ditolak`**, Pi mengirim karakter **`'0'`** ke ESP32 (*Unknown Rejection System*).
-4. Untuk mencegah salah deteksi sesaat, objek harus terdeteksi konsisten selama **`5` frame berturut-turut** sebelum servo dipicu, lalu hasil **Diterima / Ditolak** dan pesan dampak lingkungannya ditahan di LCD selama `4.5` detik.
+*(Untuk pengujian kamera tanpa ESP32, tersedia mode `--no-serial` atau `--continuous`.)*
 
 ### 2. Tahap Pemilahan Mekanik & Sensor IoT (ESP32)
 1. Firmware [`pbl-if04/src/main.cpp`](./pbl-if04/src/main.cpp) menerima perintah serial (`115200` baud) dari Raspberry Pi:
-   - **Cek Kapasitas Penuh:** Sebelum memilah ke Kompartemen 1 atau 2, sensor ultrasonik HC-SR04 mengecek jarak. Jika `<= 10.0 cm` (penuh), objek otomatis dialihkan ke **Return Tray (`0`)**.
-   - **Urutan 4 Langkah Servo:** (1) Servo 2 (`D25`) mengarahkan seluncuran ke tujuan (`35°` Komp 1 | `90°` Return Tray | `145°` Komp 2) → (2) Servo 1 (`D18`) membuka pintu penahan (`90°`) selama `1.2` detik → (3) Servo 1 menutup (`0°`) → (4) Servo 2 kembali siaga (`90°`) dan ESP32 mengirim **`[SELESAI]`**. *(Servo digerakkan satu per satu lalu di-`detach()` untuk mencegah lonjakan arus).*
-2. **Telemetri Hemat Database (Tiap 3 Menit):** Setiap `180.000 ms` (3 menit), ESP32 membaca kedua sensor **Ultrasonik HC-SR04** (jarak/persen terisi) dan kedua **Load Cell HX711** (berat dalam gram), lalu mengirim 1 baris `DATA | K1: ... || K2: ...` ke Raspberry Pi.
+   - **Cek Kapasitas Penuh (Kotak `25 cm`):** Sebelum memilah ke Kompartemen 1 atau 2, sensor ultrasonik HC-SR04 mengecek jarak sisa. Jika `<= 5.0 cm` (keterisian `>= 80%`), objek otomatis dialihkan ke **Return Tray (`0`)**.
+   - **Urutan 4 Langkah Servo:** (1) Servo 2 (`D25`) mengarahkan seluncuran ke tujuan (`35°` Komp 1 | `90°` Return Tray | `145°` Komp 2) → (2) Servo 1 (`D18`) membuka pintu penahan (`90°`) selama `1.2` detik → (3) Servo 1 menutup (`0°`) → (4) Servo 2 kembali siaga (`90°`), lalu ESP32 mengirim **`[SELESAI]`** dan menunggu *cooldown* `5 detik` sebelum kembali ke mode **Standby**. *(Servo digerakkan satu per satu lalu di-`detach()` untuk mencegah lonjakan arus).*
+2. **Telemetri Hemat Database (Tiap 3 Menit):** Setiap `180.000 ms` (3 menit), ESP32 membaca kedua sensor **Ultrasonik HC-SR04** (jarak/persen terisi dari tinggi kotak `25 cm`) dan kedua **Load Cell HX711** (berat dalam gram), lalu mengirim 1 baris `DATA | K1: ... || K2: ...` ke Raspberry Pi.
 
 ### 3. Tahap Pengiriman Data & Penyimpanan Database (Next.js API → Supabase)
 1. Ketika terjadi deteksi final atau telemetri 3-menitan dari ESP32, `infer_pi.py` mengirim `POST` JSON ke [`src/app/api/telemetry/route.js`](./src/app/api/telemetry/route.js) dengan header `x-device-key`.
@@ -72,21 +71,21 @@ Dikembangkan oleh tim **PBLIF3-PC04** — Jurusan Teknik Informatika, Politeknik
    - `detection_events` memicu trigger SQL `trg_sync_units_after_detection` untuk menambah `total_units` di `compartments`.
    - `telemetry_logs` memicu trigger SQL `trg_sync_compartment_after_telemetry` untuk memperbarui `ultrasonic_cm`, `capacity_percent`, `weight_kg`, dan status node di `compartments` & `stations`.
 
-### 4. Website Publik & Admin (Next.js 16)
+### 4. Website Publik & Admin (Next.js 16.5.3)
 - **Landing Page (`/` — [`LandingPage.jsx`](./src/frontend/components/LandingPage.jsx)):** Menampilkan alur masuk 2 kompartemen (**Baterai** & **PCB**), tombol **Manfaatkan** (isi kebutuhan `unit`/`kg` & lokasi penjemputan → redirect WhatsApp Admin), serta galeri **Inspirasi Pemanfaatan** + tutorial modal **Mari buat** untuk 6 ide peningkat valuasi.
-- **Dashboard Admin (`/admin`, login di `/login`):** Antarmuka monitoring telemetri, kompartemen, mitra daur ulang, perangkat keras, dan harga acuan *(catatan: tampilan halaman `/admin` saat ini masih memakai data contoh/lokal, sedangkan data live dari hardware sudah langsung tersimpan di Supabase melalui `/api/telemetry`)*.
+- **Dashboard Admin (`/admin`, login di `/login`):** Terhubung langsung ke data live **Supabase** melalui `GET /api/telemetry` untuk menampilkan 2 kompartemen aktif (**Baterai** & **PCB**), status sensor (`NORMAL` / `FULL` / `SENSOR_ERROR`), log deteksi AI real-time, pusat kontrol hardware, harga acuan, dan mitra daur ulang *(dengan fallback otomatis ke data simulasi lokal bila `.env` Supabase belum diisi)*.
 
 ---
 
 ## 🧩 Komponen Utama Proyek
 
-1. **Raspberry Pi 4 — AI Vision & LCD Kiosk (`ai/`):**
-   - `infer_pi.py`: Membaca webcam secara *asynchronous* (~25 FPS) menggunakan `AsyncCameraStream`, menjalankan model `models/best.onnx` (**mAP50 95.6%**, **Precision 94.8%**, **Recall 86.5%**), mengendalikan ESP32 via Serial (`115200` baud), mengirim log ke `/api/telemetry`, sekaligus menyajikan server display lokal di port `8080`.
+1. **Raspberry Pi 4 — AI Vision (`ai/`):**
+   - `infer_pi.py`: Berjalan dalam mode **Event-Driven** (standby menunggu sinyal `DETECT` dari ESP32, lalu membuka kamera dan memindai 5 frame menggunakan `models/best.onnx` dengan **mAP50 95.6%**, **Precision 94.8%**, **Recall 86.5%**), mengirim perintah `'1'`/`'2'`/`'0'` ke ESP32 (`115200` baud), serta meneruskan log deteksi & telemetri ke `/api/telemetry`.
    - `display.html`: Antarmuka layar **LCD 7-Inch** yang menampilkan kamera live, status `Diterima` / `Ditolak`, `Klasifikasi`, `Jenis Sampah`, `Kompartemen`, dan pesan dampak lingkungan.
    - `setup_autostart_pi.sh` & `setup_kiosk_lcd.sh`: Menjalankan AI (`toxicycle-ai.service`) dan Chromium mode layar penuh otomatis saat Raspberry Pi dinyalakan.
 
 2. **ESP32 — Kontrol Servo & Sensor (`pbl-if04/`):**
-   - `src/main.cpp`: Menggerakkan 2 motor servo secara bergantian (anti-lonjakan arus), mengecek batas penuh kompartemen (`<= 10.0 cm`) sebelum menjatuhkan barang, serta mengirim pembacaan jarak & berat tiap **3 menit (`180000 ms`)**.
+   - `src/main.cpp`: Membaca `US_TRIGGER` (`GPIO 23/34`) setiap `200 ms`, mengirim `DETECT` saat objek stabil `~1 detik` (`3–15 cm`), menggerakkan 2 motor servo secara bergantian (anti-lonjakan arus), mengecek batas penuh kompartemen (`<= 5.0 cm` untuk kotak `25 cm`) sebelum menjatuhkan barang, serta mengirim pembacaan jarak & berat tiap **3 menit (`180000 ms`)**.
 
 3. **Website Next.js & Database Supabase (`src/`, `database/`):**
    - **Landing Page (`/`):** Halaman publik untuk mengenalkan sistem 2 kompartemen (*Baterai* & *PCB*), tombol **Manfaatkan** (form kebutuhan `unit`/`kg` & lokasi penjemputan → redirect WhatsApp), serta galeri **Inspirasi Pemanfaatan** dengan tutorial modal **Mari buat**.
