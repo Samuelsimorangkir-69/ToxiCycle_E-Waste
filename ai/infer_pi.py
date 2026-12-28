@@ -7,7 +7,11 @@
 
 import argparse
 import json
+import os
+import re
 import time
+import urllib.error
+import urllib.request
 from pathlib import Path
 
 import cv2
@@ -160,16 +164,30 @@ class Esp32SerialBridge:
         text = raw.decode("utf-8", errors="ignore").strip()
         return text or None
 
-    def poll_telemetry(self, print_log=False):
-        """Drain available serial lines and keep the latest DATA telemetry string."""
+    def poll_events(self, print_log=False):
+        """Drain serial lines, returning (telemetry_lines, detect_triggered)."""
+        telemetry_lines = []
+        detect_triggered = False
         while self.conn.in_waiting > 0:
             line = self._readline_nonempty()
             if not line:
                 break
-            if line.startswith("DATA |"):
+            if line == "DETECT":
+                detect_triggered = True
+                print("[ESP32] Trigger DETECT diterima -> membuka kamera AI...", flush=True)
+            elif line.startswith("DATA |"):
                 self.last_telemetry = line
+                telemetry_lines.append(line)
                 if print_log:
                     print(f"[ESP32] {line}", flush=True)
+            elif print_log:
+                print(f"[ESP32] {line}", flush=True)
+        return telemetry_lines, detect_triggered
+
+    def poll_telemetry(self, print_log=False):
+        """Backward-compatible wrapper returning only DATA telemetry lines."""
+        telemetry_lines, _ = self.poll_events(print_log=print_log)
+        return telemetry_lines
 
     def send_command_and_wait(self, cmd_char, timeout_sec=8.0):
         """Send '1', '2', '0', or 't' to ESP32 and wait for '[SELESAI]' handshake."""
@@ -234,6 +252,170 @@ class TrayOccupancyDetector:
             cv2.accumulateWeighted(proc, self.baseline, 0.02)
 
         return occupied, ratio
+
+
+def parse_esp32_telemetry_line(line):
+    """Parse 'DATA | K1: ...cm, ...g || K2: ...cm, ...g' into API compartment payloads."""
+    pattern = r"K([12]):\s*(ERR(?:\s*\[[^\]]+\])?|[\d.]+cm),\s*([\d.]+)g(\s*\[PENUH\])?"
+    matches = re.findall(pattern, line)
+    if not matches:
+        return []
+    items = []
+    for slot_str, dist_str, weight_str, full_flag in matches:
+        is_err = dist_str.startswith("ERR")
+        dist_cm = None if is_err else float(dist_str.replace("cm", "").strip())
+        items.append(
+            {
+                "slot_number": int(slot_str),
+                "ultrasonic_cm": dist_cm,
+                "weight_grams": float(weight_str),
+                "is_full": bool(full_flag),
+            }
+        )
+    return items
+
+
+def post_to_api(api_url, device_key, payload):
+    """Send detection/telemetry JSON to Next.js /api/telemetry without blocking hardware flow."""
+    if not api_url:
+        return False
+    req = urllib.request.Request(
+        api_url,
+        data=json.dumps(payload).encode("utf-8"),
+        headers={
+            "Content-Type": "application/json",
+            "x-device-key": device_key or "",
+        },
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=4.0) as resp:
+            return 200 <= resp.status < 300
+    except (urllib.error.URLError, TimeoutError, OSError) as err:
+        print(f"[API] Gagal kirim ke {api_url}: {err}", flush=True)
+        return False
+
+
+def capture_and_scan_once(model, source, conf_threshold, imgsz, num_frames=5):
+    """Open camera on demand, flush buffer, pick best frame detection, then release camera."""
+    cap_source = int(source) if str(source).isdigit() else source
+    cap = cv2.VideoCapture(cap_source)
+    if not cap.isOpened():
+        raise RuntimeError(f"Gagal membuka kamera/sumber video: {source}")
+
+    best_decision = {
+        "status": "REJECT",
+        "kode_aktuator": "RETURN_TRAY",
+        "serial_cmd": "0",
+        "label": "UNKNOWN / BUKAN E-WASTE",
+        "kelas": None,
+        "confidence": 0.0,
+    }
+    try:
+        cap.set(cv2.CAP_PROP_BUFFERSIZE, 1)
+        # Buang 3 frame awal agar auto-exposure kamera stabil
+        for _ in range(3):
+            cap.read()
+            time.sleep(0.05)
+
+        best_valid = None
+        best_reject = best_decision
+        for _ in range(max(1, num_frames)):
+            ok, frame = cap.read()
+            if not ok or frame is None:
+                continue
+            results = model.predict(source=frame, imgsz=imgsz, conf=0.25, verbose=False)
+            decision = decide_routing(results[0], conf_threshold=conf_threshold)
+            if decision["status"] == "VALID":
+                if best_valid is None or decision["confidence"] > best_valid["confidence"]:
+                    best_valid = decision
+            elif decision["confidence"] >= best_reject["confidence"]:
+                best_reject = decision
+            time.sleep(0.06)
+
+        return best_valid if best_valid is not None else best_reject
+    finally:
+        cap.release()
+
+
+def run_event_driven_inference(
+    model,
+    source,
+    conf_threshold,
+    imgsz,
+    esp_bridge,
+    show_esp_log=False,
+    api_url="",
+    device_key="",
+    station_code="TC-PBL-01",
+    scan_frames=5,
+):
+    """Standby mode: wait for ESP32 'DETECT' trigger, open camera, classify, reply '1'/'2'/'0'."""
+    print(
+        f"Mode Event-Driven aktif (Standby menunggu sinyal 'DETECT' dari ESP32 | "
+        f"source={source}, conf_threshold={conf_threshold:.2f}, db_api={'AKTIF' if api_url else 'OFF'}). "
+        f"Tekan Ctrl+C untuk berhenti.",
+        flush=True,
+    )
+    try:
+        while True:
+            telemetry_lines, detect_triggered = esp_bridge.poll_events(print_log=show_esp_log)
+            for line in telemetry_lines:
+                parsed_comps = parse_esp32_telemetry_line(line)
+                if parsed_comps and api_url:
+                    post_to_api(
+                        api_url,
+                        device_key,
+                        {
+                            "event_type": "telemetry",
+                            "station_code": station_code,
+                            "compartments": parsed_comps,
+                        },
+                    )
+
+            if detect_triggered:
+                try:
+                    decision = capture_and_scan_once(
+                        model,
+                        source=source,
+                        conf_threshold=conf_threshold,
+                        imgsz=imgsz,
+                        num_frames=scan_frames,
+                    )
+                except Exception as err:
+                    print(f"[ERROR] Gagal scan kamera saat DETECT: {err}", flush=True)
+                    decision = {
+                        "status": "REJECT",
+                        "kode_aktuator": "RETURN_TRAY",
+                        "serial_cmd": "0",
+                        "label": "CAMERA_ERROR (RETURN TRAY)",
+                        "kelas": None,
+                        "confidence": 0.0,
+                    }
+
+                print(json.dumps(decision, ensure_ascii=False), flush=True)
+                if api_url:
+                    post_to_api(
+                        api_url,
+                        device_key,
+                        {
+                            "event_type": "detection",
+                            "station_code": station_code,
+                            **decision,
+                        },
+                    )
+                cmd = decision["serial_cmd"]
+                print(
+                    f"[AKSI] Mengirim perintah '{cmd}' -> {decision['label']} "
+                    f"(conf={decision.get('confidence', 0):.2f})",
+                    flush=True,
+                )
+                esp_bridge.send_command_and_wait(cmd)
+                esp_bridge.conn.reset_input_buffer()
+
+            time.sleep(0.05)
+    except KeyboardInterrupt:
+        print("\nMode Event-Driven dihentikan oleh pengguna.")
 
 
 def run_image_inference(model, image_path, conf_threshold, imgsz, esp_bridge=None):
@@ -431,6 +613,26 @@ def parse_args():
         action="store_true",
         help="Tampilkan telemetri sensor Ultrasonik & Load Cell dari ESP32 di terminal",
     )
+    parser.add_argument(
+        "--continuous",
+        action="store_true",
+        help="Paksa mode kamera terus-menerus (tanpa menunggu trigger DETECT dari ESP32)",
+    )
+    parser.add_argument(
+        "--api-url",
+        default=os.getenv("TOXICYCLE_API_URL", ""),
+        help="URL endpoint Next.js Supabase ingest (mis. http://192.168.1.10:3000/api/telemetry)",
+    )
+    parser.add_argument(
+        "--device-key",
+        default=os.getenv("TOXICYCLE_DEVICE_API_KEY", ""),
+        help="Kunci autentikasi perangkat (header x-device-key) sesuai .env server",
+    )
+    parser.add_argument(
+        "--station-code",
+        default=os.getenv("TOXICYCLE_STATION_CODE", "TC-PBL-01"),
+        help="Kode stasiun di tabel stations Supabase (default: TC-PBL-01)",
+    )
     return parser.parse_args()
 
 
@@ -458,6 +660,18 @@ def main():
                 conf_threshold=args.conf,
                 imgsz=args.imgsz,
                 esp_bridge=esp_bridge,
+            )
+        elif esp_bridge is not None and not args.continuous:
+            run_event_driven_inference(
+                model,
+                source=args.source,
+                conf_threshold=args.conf,
+                imgsz=args.imgsz,
+                esp_bridge=esp_bridge,
+                show_esp_log=args.show_esp_log,
+                api_url=args.api_url,
+                device_key=args.device_key,
+                station_code=args.station_code,
             )
         else:
             run_camera_inference(

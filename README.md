@@ -1,4 +1,4 @@
-# ♻️ ToxiCyle-IoT: Sistem Smart Drop-Box E-Waste Berbasis IoT dan AI untuk Penilaian Persentase Toksistas serta Rekomendasi Upcyling Otomatis
+# ♻️ ToxiCycle-IoT: Sistem Smart Drop-Box E-Waste Berbasis IoT dan AI untuk Penilaian Persentase Toksisitas serta Rekomendasi Upcycling Otomatis
 
 ## 📌 Tentang Proyek
 **ToxiCycle-IoT** adalah sistem stasiun tempat sampah pintar (*smart drop-box*) yang dirancang untuk mengotomatisasi pemilahan sampah elektronik (*e-waste*) secara real-time. Proyek ini dikembangkan oleh tim **PBLIF3-PC04** Jurusan Teknik Informatika Polibatam sebagai solusi mutakhir untuk meminimalkan risiko penanganan limbah berbahaya dan meningkatkan efisiensi operasional pengelolaan sampah.
@@ -9,22 +9,32 @@
 Proyek ini mengintegrasikan tiga pilar teknologi utama:
 1. **AI & Computer Vision (Raspberry Pi):** Bertindak sebagai otak komputasi untuk menangkap citra objek di input tray, menjalankan inferensi model, dan menentukan validasi kategori objek.
 2. **Internet of Things / IoT (ESP32 & Sensor fisik):** Mengendalikan aktuator mekanik (motor servo/flap diverter) untuk mengarahkan objek, mengukur berat via *Load Cell + HX711*, serta memonitor kapasitas kompartemen via sensor ultrasonik.
-3. **Web Dashboard Admin (React Vite + TypeScript + Tailwind CSS):** Menyediakan antarmuka grafis untuk admin guna memantau metrik telemetri secara real-time, melihat grafik tren volume sampah, dan melacak riwayat pengumpulan.
+3. **Web Dashboard Admin (Next.js App Router + Tailwind CSS + Supabase):** Menyediakan antarmuka grafis untuk admin guna memantau metrik telemetri secara real-time, melihat grafik tren volume sampah, dan melacak riwayat pengumpulan.
 
 ---
 
-## 📊 Manajemen Kompartemen Fisik & Filter Keamanan
-Sistem ini membagi hasil pemilahan ke dalam **5 kompartemen penyimpanan fisik** utama berdasarkan jenis material dan risiko penanganannya:
-- `Kompartemen 0`: **Baterai & PowerBank** (Kompartemen khusus penanganan risiko kimia/kebakaran)
-- `Kompartemen 1`: **Keyboard & Mouse** (Perangkat input eksternal)
-- `Kompartemen 2`: **Kabel** (Kabel data, kabel daya, dll)
-- `Kompartemen 3`: **Charger** (Adaptor daya dan kepala charger)
-- `Kompartemen 4`: **PCB** (Papan sirkuit elektronik cetak)
+## 📊 Manajemen Kompartemen Fisik & Alur Event-Driven (`US_TRIGGER`)
+Prototipe aktif saat ini difokuskan pada **2 kompartemen penyimpanan fisik** ditambah jalur **Return Tray**:
+- `Kompartemen 1` (`KOMP_1`): **Baterai & Power Bank**
+- `Kompartemen 2` (`KOMP_2`): **PCB** (Papan Sirkuit Cetak)
+- `Return Tray` (`RETURN_TRAY`): Pengembalian otomatis untuk benda non-elektronik atau deteksi dengan *confidence* `< 0.50` (`50%`).
 
-### 🔒 Logika Penolakan Objek (Unknown Rejection System)
-Untuk mencegah sabotase dari sampah non-elektronik (seperti botol plastik, kertas, sampah organik), sistem dikonfigurasi dengan batas ambang keyakinan **Confidence Threshold = 0.50 (50%)**:
-* **E-Waste Valid (≥ 50%):** Objek dikenali, servo berputar ke kompartemen tujuan, dan metrik berat dikirim ke database.
-* **Unknown / Reject (< 50%):** Jika botol plastik atau benda asing dimasukkan, AI mendeteksi tingkat kecocokan di bawah batas threshold. Layar monitor lokal akan memicu peringatan merah **"UNKNOWN / BUKAN E-WASTE"** dan aktuator otomatis membuka jalur *Return Tray* untuk mengembalikan benda ke pengguna.
+### 🔌 Pemetaan Pin ESP32 (`pbl-if04/src/main.cpp`)
+| Perangkat | Pin ESP32 | Keterangan |
+| :--- | :--- | :--- |
+| **US_TRIGGER (HC-SR04 #3 — Pintu Masuk)** | `TRIG = GPIO 23`, `ECHO = GPIO 34` | Menghadap area lubang masuk/pintu (`3–15 cm`). `ECHO` **wajib** memakai pembagi tegangan resistor (`5V → ~3.3V`). |
+| **HC-SR04 #1 (Level Komp 1 - Baterai)** | `TRIG = GPIO 13`, `ECHO = GPIO 14` | Membaca sisa ruang kompartemen 1 (`batas penuh <= 10.0 cm`). |
+| **HC-SR04 #2 (Level Komp 2 - PCB)** | `TRIG = GPIO 27`, `ECHO = GPIO 26` | Membaca sisa ruang kompartemen 2 (`batas penuh <= 10.0 cm`). |
+| **Load Cell HX711 #1 & #2** | `DT=32, SCK=33` & `DT=19, SCK=21` | Mengukur berat masing-masing kompartemen (gram). |
+| **Servo 1 (Pintu Penutup)** | `GPIO 18` | `0°` (Tutup/Standby), `90°` (Buka menjatuhkan sampah). |
+| **Servo 2 (Corong / Seluncuran)** | `GPIO 25` | `35°` (Komp 1), `90°` (Return Tray / Siaga), `145°` (Komp 2). |
+
+### 🔄 Alur Logika Event-Driven (Hemat CPU & Anti-Spam Database)
+1. **Standby:** Kamera di Raspberry Pi dalam kondisi diam (tidak menjalankan YOLOv8). ESP32 membaca `US_TRIGGER` secara non-blocking setiap **`200 ms`**.
+2. **Deteksi Benda:** Ketika sampah diletakkan di atas pintu penutup (jarak **`3 cm – 15 cm`** stabil selama **`~1 detik`** / `5 × 200 ms`), ESP32 mengirim sinyal Serial **`DETECT`** ke Raspberry Pi.
+3. **Scan AI:** Raspberry Pi menerima `DETECT`, langsung membuka kamera, mengambil frame terbaik (`5` frame), menjalankan inferensi **YOLOv8n ONNX (`conf ≥ 0.50`)**, lalu langsung menutup kamera kembali.
+4. **Pemilahan & Database:** Raspberry Pi mengirim perintah balik ke ESP32 (**`'1'`** = Kompartemen 1, **`'2'`** = Kompartemen 2, atau **`'0'`** = Return Tray) dan mengirim 1 log bersih ke `POST /api/telemetry` (Supabase).
+5. **Eksekusi Mekanik:** ESP32 mengecek kapasitas penuh (`<= 10.0 cm`), mengarahkan **Servo 2 (Corong)** ke kompartemen tujuan terlebih dahulu, baru membuka **Servo 1 (Pintu Penutup)**, menutup kembali, lalu menunggu *cooldown* `5 detik` sebelum kembali ke mode **Standby**. *(Data berat & jarak ultrasonik tetap dikirim berkala tiap `3 menit` / `180000 ms`)*.
 
 ---
 
@@ -118,13 +128,15 @@ Sambungkan ESP32 (yang sudah di-flash menggunakan `pbl-if04/src/main.cpp`) ke po
 ```bash
 source .venv/bin/activate
 
-# 1. Mode kamera + kontrol servo ESP32 otomatis (headless via SSH)
+# 1. Mode Event-Driven + kontrol servo ESP32 (default: kamera diam, scan saat ESP32 kirim DETECT)
 python3 infer_pi.py --source 0 --headless
 
-# 2. Sekaligus tampilkan log telemetri Ultrasonik & Load Cell dari ESP32:
-python3 infer_pi.py --source 0 --headless --show-esp-log
+# 2. Mode Event-Driven + kirim hasil deteksi & telemetri 3-menitan ke server Next.js / Supabase:
+python3 infer_pi.py --source 0 --headless --show-esp-log \
+  --api-url http://<IP_LAPTOP>:3000/api/telemetry \
+  --device-key tc_pblif3_pc04_device_key_2026
 
-# 3. Mode uji kamera saja tanpa ESP32 terpasang:
+# 3. Mode uji kamera terus-menerus tanpa ESP32 (atau paksa continuous dengan --continuous):
 python3 infer_pi.py --source 0 --headless --no-serial
 
 # 4. Jika memakai Pi Camera CSI di Raspberry Pi OS Bookworm/Bullseye dan --source 0 gagal dibuka:
@@ -135,11 +147,12 @@ python3 infer_pi.py --source contoh_baterai.jpg --conf 0.50
 ```
 
 **Protokol Sinkronisasi Serial (`115200` baud):**
-- `Baterai` (`conf >= 0.50`) → Raspberry Pi mengirim `'1'` → ESP32 mengarahkan seluncuran ke Kompartemen 1 (`KOMP_1`)
-- `PCB` (`conf >= 0.50`) → Raspberry Pi mengirim `'2'` → ESP32 mengarahkan seluncuran ke Kompartemen 2 (`KOMP_2`)
-- `Benda asing / conf < 0.50` → Raspberry Pi mengirim `'0'` → ESP32 mengarahkan ke `RETURN_TRAY`
-- `Tray kosong (IDLE)` → Raspberry Pi tidak mengirim perintah sehingga servo tetap diam menunggu objek baru.
-- Setelah siklus servo selesai, ESP32 mengirim `[SELESAI] Siklus pemilahan selesai.` lalu Raspberry Pi menunggu cooldown sebelum membaca objek berikutnya.
+- `ESP32 → Raspberry Pi`: `DETECT` saat `US_TRIGGER` (`GPIO 23/34`) mendeteksi objek stabil `3–15 cm` selama `~1 detik`, dan `DATA | K1: ... || K2: ...` setiap `3 menit`.
+- `Raspberry Pi → ESP32`:
+  - `Baterai` (`conf >= 0.50`) → `'1'` → Kompartemen 1 (`KOMP_1`)
+  - `PCB` (`conf >= 0.50`) → `'2'` → Kompartemen 2 (`KOMP_2`)
+  - `Benda asing / conf < 0.50` → `'0'` → `RETURN_TRAY`
+- Setelah siklus servo selesai, ESP32 mengirim `[SELESAI] Siklus pemilahan selesai.` dan masuk jeda *cooldown* `5 detik` sebelum kembali ke mode **Standby**.
 
 **Contoh Output Keputusan JSON:**
 - **Objek valid (Baterai / PCB dengan confidence ≥ 0.50):**
