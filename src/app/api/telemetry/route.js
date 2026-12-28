@@ -17,8 +17,8 @@ function isAuthorizedDeviceRequest(request) {
 }
 
 function normalizeCompartmentTelemetry(reading, compartment) {
-  const maxHeight = Number(compartment.max_height_cm || 100)
-  const fullThreshold = Number(compartment.full_threshold_cm || 10)
+  const maxHeight = Number(compartment.max_height_cm || 25)
+  const fullThreshold = Number(compartment.full_threshold_cm || 5)
   const rawDistance = reading?.ultrasonic_cm
   const rawWeightGrams = Number(reading?.weight_grams ?? 0)
 

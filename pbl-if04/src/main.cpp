@@ -37,7 +37,7 @@ const int SELUNCUR_KOMP_1 = 35;
 const int SELUNCUR_RETURN = 90;
 const int SELUNCUR_KOMP_2 = 145;
 
-const float BATAS_PENUH_CM = 10.0;
+const float BATAS_PENUH_CM = 5.0; // Kotak 25 cm: jarak <= 5 cm berarti terisi >= 80% (PENUH)
 const float BATAS_DETEKSI_MIN_CM = 3.0;          // Batas minimal jarak deteksi ideal (cm)
 const float BATAS_DETEKSI_MAX_CM = 15.0;         // Batas maksimal jarak deteksi ideal (cm)
 const unsigned long TELEMETRY_INTERVAL_MS = 180000UL; // 3 menit

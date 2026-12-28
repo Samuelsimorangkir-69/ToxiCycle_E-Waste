@@ -42,8 +42,8 @@ select
 from st
 cross join (
   values
-    (1, 'baterai', 'Kompartemen 1 — Baterai + Power Bank', 'Limbah Baterai & Power Bank', 'KOMP_1', 100.00, 10.00, 10.00, 0.00, 100.00, 0.000, 0, 'NORMAL', true),
-    (2, 'pcb', 'Kompartemen 2 — PCB', 'Limbah Papan Sirkuit Cetak (PCB)', 'KOMP_2', 100.00, 10.00, 10.00, 0.00, 100.00, 0.000, 0, 'NORMAL', true)
+    (1, 'baterai', 'Kompartemen 1 — Baterai + Power Bank', 'Limbah Baterai & Power Bank', 'KOMP_1', 25.00, 5.00, 10.00, 0.00, 25.00, 0.000, 0, 'NORMAL', true),
+    (2, 'pcb', 'Kompartemen 2 — PCB', 'Limbah Papan Sirkuit Cetak (PCB)', 'KOMP_2', 25.00, 5.00, 10.00, 0.00, 25.00, 0.000, 0, 'NORMAL', true)
 ) as v(
   slot_number, slug, name, category, actuator_code,
   max_height_cm, full_threshold_cm, max_weight_kg, capacity_percent,
