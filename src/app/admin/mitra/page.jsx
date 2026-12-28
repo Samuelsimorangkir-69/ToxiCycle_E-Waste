@@ -27,17 +27,14 @@ import {
 
 export const KOMPARTEMEN_CATEGORIES = [
   { id: 'komp-1', name: 'Kompartemen 1 — Baterai + Power Bank', code: 'Komp 1', keyword: 'Baterai' },
-  { id: 'komp-2', name: 'Kompartemen 2 — Keyboard + Mouse', code: 'Komp 2', keyword: 'Keyboard' },
-  { id: 'komp-3', name: 'Kompartemen 3 — Kabel', code: 'Komp 3', keyword: 'Kabel' },
-  { id: 'komp-4', name: 'Kompartemen 4 — Charger', code: 'Komp 4', keyword: 'Charger' },
-  { id: 'komp-5', name: 'Kompartemen 5 — PCB', code: 'Komp 5', keyword: 'PCB' },
+  { id: 'komp-2', name: 'Kompartemen 2 — PCB', code: 'Komp 2', keyword: 'PCB' },
 ]
 
 const initialVendors = [
   {
     id: 1,
     name: 'PT Tekno Resik',
-    badges: ['Kompartemen 5 — PCB'],
+    badges: ['Kompartemen 2 — PCB'],
     pic: 'Budi Santoso',
     phone: '+62 812-3456-7891',
     phoneClean: '6281234567891',
@@ -55,7 +52,7 @@ const initialVendors = [
   {
     id: 3,
     name: 'PT Revo Sirkular',
-    badges: ['Kompartemen 2 — Keyboard + Mouse', 'Kompartemen 5 — PCB'],
+    badges: ['Kompartemen 1 — Baterai + Power Bank', 'Kompartemen 2 — PCB'],
     pic: 'Hendra Wijaya',
     phone: '+62 812-3456-7893',
     phoneClean: '6281234567893',
@@ -63,34 +60,12 @@ const initialVendors = [
   },
   {
     id: 4,
-    name: 'CV Daur Logam Mulia',
-    badges: ['Kompartemen 3 — Kabel', 'Kompartemen 4 — Charger'],
-    pic: 'Agus Pratama',
-    phone: '+62 812-3456-7894',
-    phoneClean: '6281234567894',
-    email: 'info@daurlogammulia.co.id',
-  },
-  {
-    id: 5,
     name: 'PT Surya E-Waste',
-    badges: ['Kompartemen 4 — Charger', 'Kompartemen 5 — PCB'],
+    badges: ['Kompartemen 2 — PCB'],
     pic: 'Dewi Anggraini',
     phone: '+62 812-3456-7895',
     phoneClean: '6281234567895',
     email: 'logistik@suryaewaste.id',
-  },
-  {
-    id: 6,
-    name: 'PT Hijau Sirkular',
-    badges: [
-      'Kompartemen 1 — Baterai + Power Bank',
-      'Kompartemen 2 — Keyboard + Mouse',
-      'Kompartemen 3 — Kabel',
-    ],
-    pic: 'Farhan Ramadhan',
-    phone: '+62 812-3456-7896',
-    phoneClean: '6281234567896',
-    email: 'halo@hijausirkular.com',
   },
 ]
 

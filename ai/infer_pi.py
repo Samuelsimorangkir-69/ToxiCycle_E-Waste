@@ -654,8 +654,8 @@ def run_camera_inference(
     interval_sec,
     esp_bridge=None,
     stable_frames=5,
-    cooldown_sec=1.5,
-    idle_diff=0.08,
+    cooldown_sec=2.0,
+    idle_diff=0.14,
     show_esp_log=False,
     api_url="",
     device_key="",
@@ -666,18 +666,24 @@ def run_camera_inference(
 
     print(
         f"Deteksi aktif (source={source}, conf_threshold={conf_threshold:.2f}, "
+        f"stable_frames={stable_frames}, idle_diff={idle_diff:.2f}, "
         f"esp32={'AKTIF' if esp_bridge else 'OFF'}, db_api={'AKTIF' if api_url else 'OFF'}, "
         f"lcd_ui={'http://127.0.0.1:' + str(display_server.port) if display_server else 'OFF'}, "
         f"headless={headless}). Tekan Ctrl+C / 'q' untuk berhenti."
     )
 
     tray_detector = TrayOccupancyDetector(diff_ratio_threshold=idle_diff)
-    warmup_remaining = 5
+    warmup_remaining = 8
     pending_cmd = None
     stable_count = 0
     last_log_time = 0.0
     hold_display_until = 0.0
     last_seen_frame_id = -1
+    awaiting_clear = False
+    idle_clear_count = 0
+    last_db_post_time = 0.0
+    min_db_post_interval = 5.0
+    reject_stable_frames = max(stable_frames + 3, 8)
 
     try:
         while True:
@@ -714,11 +720,13 @@ def run_camera_inference(
             cam_stream.set_overlay(extract_overlay_boxes(results[0], conf_threshold=conf_threshold))
             occupied, diff_ratio = tray_detector.check_occupied(frame)
 
-            # Bedakan antara tray kosong (IDLE) vs benda non-elektronik (REJECT -> Return Tray)
+            # Bedakan antara tray kosong (IDLE) vs benda non-elektronik (REJECT -> Return Tray).
+            # REJECT hanya dipicu jika area tray benar-benar terisi (occupied=True) agar pantulan cahaya
+            # atau noise confidence rendah (< 0.50) saat tray kosong tidak mengirim spam ke database.
             if decision["status"] == "VALID":
                 candidate_cmd = decision["serial_cmd"]
                 state_output = decision
-            elif occupied or decision["confidence"] >= 0.25:
+            elif occupied:
                 candidate_cmd = "0"
                 state_output = decision
             else:
@@ -730,6 +738,44 @@ def run_camera_inference(
                     "diff_ratio": round(diff_ratio, 4),
                 }
 
+            now = time.time()
+
+            # Anti-spam latch: setelah 1x eksekusi/kirim DB, tunggu tray kembali kosong (IDLE 3 frame)
+            # sebelum mendeteksi objek berikutnya (mencegah kirim berulang tiap ~4 detik saat objek masih di tray).
+            if awaiting_clear:
+                if candidate_cmd is None:
+                    idle_clear_count += 1
+                    if idle_clear_count >= 3:
+                        awaiting_clear = False
+                        idle_clear_count = 0
+                        pending_cmd = None
+                        stable_count = 0
+                else:
+                    idle_clear_count = 0
+                if now - last_log_time >= interval_sec:
+                    print(
+                        json.dumps(
+                            {
+                                "status": "WAIT_CLEAR",
+                                "label": "MENUNGGU TRAY KOSONG SEBELUM DETEKSI BERIKUTNYA",
+                            },
+                            ensure_ascii=False,
+                        ),
+                        flush=True,
+                    )
+                    last_log_time = now
+                if display_server is not None and now >= hold_display_until and candidate_cmd is None:
+                    display_server.update_state(
+                        state_output,
+                        station_code=station_code,
+                        esp32_connected=esp_bridge is not None,
+                    )
+                if not headless:
+                    cv2.imshow("ToxiCycle-IoT (2 Kompartemen: Baterai & PCB)", results[0].plot())
+                    if cv2.waitKey(1) & 0xFF == ord("q"):
+                        break
+                continue
+
             if candidate_cmd is not None and candidate_cmd == pending_cmd:
                 stable_count += 1
             elif candidate_cmd is not None:
@@ -739,7 +785,6 @@ def run_camera_inference(
                 pending_cmd = None
                 stable_count = 0
 
-            now = time.time()
             if now - last_log_time >= interval_sec:
                 print(json.dumps(state_output, ensure_ascii=False), flush=True)
                 last_log_time = now
@@ -751,7 +796,8 @@ def run_camera_inference(
                     esp32_connected=esp_bridge is not None,
                 )
 
-            if candidate_cmd is not None and stable_count >= stable_frames:
+            required_frames = stable_frames if candidate_cmd in ("1", "2") else reject_stable_frames
+            if candidate_cmd is not None and stable_count >= required_frames:
                 if display_server is not None:
                     display_server.update_state(
                         state_output,
@@ -759,7 +805,7 @@ def run_camera_inference(
                         esp32_connected=esp_bridge is not None,
                     )
                     hold_display_until = time.time() + 4.5
-                if api_url:
+                if api_url and (time.time() - last_db_post_time >= min_db_post_interval):
                     post_to_api(
                         api_url,
                         device_key,
@@ -769,6 +815,7 @@ def run_camera_inference(
                             **state_output,
                         },
                     )
+                    last_db_post_time = time.time()
                 if esp_bridge is not None:
                     print(
                         f"[AKSI] Mengirim perintah '{candidate_cmd}' -> {state_output['label']} "
@@ -776,9 +823,14 @@ def run_camera_inference(
                         flush=True,
                     )
                     esp_bridge.send_command_and_wait(candidate_cmd)
-                time.sleep(cooldown_sec)
-                tray_detector.reset()
-                warmup_remaining = 3
+                    time.sleep(cooldown_sec)
+                    tray_detector.reset()
+                    warmup_remaining = 6
+                    awaiting_clear = False
+                else:
+                    # Tanpa ESP32, objek tetap di depan kamera: tahan hingga objek disingkirkan
+                    awaiting_clear = True
+                    idle_clear_count = 0
                 pending_cmd = None
                 stable_count = 0
 
@@ -863,14 +915,14 @@ def parse_args():
     parser.add_argument(
         "--cooldown",
         type=float,
-        default=1.5,
-        help="Jeda detik setelah siklus servo selesai sebelum deteksi ulang (default: 1.5)",
+        default=2.0,
+        help="Jeda detik setelah siklus servo selesai sebelum deteksi ulang (default: 2.0)",
     )
     parser.add_argument(
         "--idle-diff",
         type=float,
-        default=0.08,
-        help="Sensitivitas perubahan piksel untuk mendeteksi benda non-elektronik di tray (default: 0.08)",
+        default=0.14,
+        help="Sensitivitas perubahan piksel untuk mendeteksi benda non-elektronik di tray (default: 0.14)",
     )
     parser.add_argument(
         "--show-esp-log",

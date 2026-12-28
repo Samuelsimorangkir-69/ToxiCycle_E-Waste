@@ -15,19 +15,14 @@ import {
 import { refreshTelemetry, exportTelemetryCSV } from '@/backend/actions/admin'
 
 const DEMO_CHAMBERS = [
-  { id: 'battery-powerbank', slot: 1, name: 'Kompartemen 1 — Baterai + Power Bank', shortName: 'Baterai', percent: 68, weightKg: 6.8, units: 342 },
-  { id: 'keyboard-mouse', slot: 2, name: 'Kompartemen 2 — Keyboard + Mouse', shortName: 'Keyboard', percent: 45, weightKg: 4.5, units: 185 },
-  { id: 'cable', slot: 3, name: 'Kompartemen 3 — Kabel', shortName: 'Kabel', percent: 54, weightKg: 5.4, units: 428 },
-  { id: 'charger-adapter', slot: 4, name: 'Kompartemen 4 — Charger', shortName: 'Charger', percent: 38, weightKg: 3.8, units: 216 },
-  { id: 'pcb', slot: 5, name: 'Kompartemen 5 — PCB', shortName: 'PCB', percent: 82, weightKg: 8.2, units: 257 },
+  { id: 'battery-powerbank', slot: 1, name: 'Kompartemen 1 — Baterai + Power Bank', shortName: 'Baterai', percent: 68, weightKg: 2.9, units: 69 },
+  { id: 'pcb', slot: 2, name: 'Kompartemen 2 — PCB', shortName: 'PCB', percent: 54, weightKg: 3.4, units: 311 },
 ]
 
 const DEMO_DETECTION_LOGS = [
-  { id: 1, object: 'Baterai + Power Bank', qty: '+1 unit', chamber: 'Kompartemen 1', status: 'Tersortir Otomatis', time: '10:48' },
-  { id: 2, object: 'Keyboard + Mouse', qty: '+1 unit', chamber: 'Kompartemen 2', status: 'Tersortir Otomatis', time: '10:24' },
-  { id: 3, object: 'Kabel', qty: '+1 unit', chamber: 'Kompartemen 3', status: 'Tersortir Otomatis', time: '09:55' },
-  { id: 4, object: 'Charger', qty: '+1 unit', chamber: 'Kompartemen 4', status: 'Tersortir Otomatis', time: '09:12' },
-  { id: 5, object: 'PCB', qty: '+1 unit', chamber: 'Kompartemen 5', status: 'Tersortir Otomatis', time: '08:40' },
+  { id: 1, object: 'Baterai', qty: '+1 unit', chamber: 'Kompartemen 1', status: 'Tersortir Otomatis', time: '10:48' },
+  { id: 2, object: 'PCB', qty: '+1 unit', chamber: 'Kompartemen 2', status: 'Tersortir Otomatis', time: '10:24' },
+  { id: 3, object: 'Non-Elektronik', qty: 'Ditolak', chamber: 'Return Tray', status: 'Ditolak ke Return Tray', time: '09:55' },
 ]
 
 export default function AdminDashboardPage() {

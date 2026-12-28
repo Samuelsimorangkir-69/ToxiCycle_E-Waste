@@ -1,13 +1,10 @@
 export const ECONOMIC_STORAGE_KEY = 'toxiccycle-category-reference-prices-v1'
 export const ECONOMIC_PRICES_EVENT = 'toxiccycle:prices-updated'
 
-// Berat ini mengikuti data sensor demo yang saat ini ditampilkan pada detail kompartemen.
+// Berat ini mengikuti data sensor prototipe 2 kompartemen aktif (Baterai & PCB).
 export const E_WASTE_CATEGORIES = [
-  { id: 'battery-powerbank', name: 'Baterai & Power Bank', weightKg: 6.8 },
-  { id: 'keyboard-mouse', name: 'Keyboard & Mouse', weightKg: 4.5 },
-  { id: 'cable', name: 'Kabel', weightKg: 5.4 },
-  { id: 'charger-adapter', name: 'Charger & Adaptor', weightKg: 3.8 },
-  { id: 'pcb', name: 'Papan Sirkuit Cetak (PCB)', weightKg: 8.2 },
+  { id: 'battery-powerbank', name: 'Baterai & Power Bank', weightKg: 2.9 },
+  { id: 'pcb', name: 'Papan Sirkuit Cetak (PCB)', weightKg: 3.4 },
 ]
 
 export function getInitialPriceEntries() {

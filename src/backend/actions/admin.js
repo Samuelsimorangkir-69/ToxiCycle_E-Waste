@@ -117,12 +117,8 @@ export async function refreshTelemetry() {
 export async function exportTelemetryCSV() {
   const headers = 'ID,Waktu,Objek,Kompartemen,Status,Kategori\n'
   const rows = [
-    '1,10:48,Baterai Lithium 18650,Kompartemen B,Tersortir Otomatis,Hazardous',
-    '2,10:24,Mainboard PCB Smartphone,Kompartemen A,Tersortir Otomatis,Valuable Circuit',
-    '3,09:55,Kabel Adapter & Charger,Kompartemen C,Tersortir Otomatis,Copper Wire',
-    '4,09:12,Modul Display AMOLED,Kompartemen A,Tersortir Otomatis,Electronic Screen',
-    '5,08:40,Baterai Powerbank Li-Po,Kompartemen B,Tersortir Otomatis,Hazardous',
-    '6,08:15,Kamera Sensor Modul,Kompartemen A,Tersortir Otomatis,Precision Tech',
+    '1,10:48,Baterai Lithium 18650,Kompartemen 1,Tersortir Otomatis,Hazardous',
+    '2,10:24,Mainboard PCB Smartphone,Kompartemen 2,Tersortir Otomatis,Valuable Circuit',
   ].join('\n')
 
   return {
