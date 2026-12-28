@@ -9,27 +9,41 @@ Dikembangkan oleh tim **PBLIF3-PC04** — Jurusan Teknik Informatika, Politeknik
 ## 🔄 Alur Kerja Sistem (End-to-End)
 
 ```text
-[Objek Masuk Tray]
+[Objek Diletakkan di Pintu Masuk]
        │
        ▼
-[Webcam USB Logitech C270 → Raspberry Pi 4 (ai/infer_pi.py)]
-  ├── Live video & status tampil real-time di LCD 7-Inch (http://127.0.0.1:8080)
-  └── Model YOLOv8n ONNX (416×416, ambang confidence ≥ 0.50):
+[ESP32: US_TRIGGER (GPIO 23/34) polling 200 ms, stabil ~1 detik (3–15 cm)]
+  └── Kirim Serial "DETECT" ke Raspberry Pi 4
+       │
+       ▼
+[Raspberry Pi 4 (ai/infer_pi.py — Mode Standby Event-Driven)]
+  ├── Standby: Kamera diam (tidak memproses YOLOv8)
+  └── Saat "DETECT" diterima: buka kamera, ambil 5 frame terbaik, jalankan YOLOv8n ONNX (conf ≥ 0.50), lalu tutup kamera:
         ├── 0: Baterai   ──► Kirim '1' ke ESP32 ──► Kompartemen 1 (KOMP_1)
         ├── 1: PCB       ──► Kirim '2' ke ESP32 ──► Kompartemen 2 (KOMP_2)
         └── Benda asing / < 50% ──► Kirim '0' ke ESP32 ──► Return Tray
        │
        ▼
 [ESP32 (pbl-if04/src/main.cpp, Serial 115200 baud)]
-  ├── Servo 2 (D25) arahkan seluncuran (35° Komp 1 | 90° Return | 145° Komp 2)
-  ├── Servo 1 (D18) buka pintu penahan (90°) lalu tutup kembali (0°)
-  └── Baca Ultrasonik HC-SR04 & Load Cell HX711 tiap 3 menit (180 detik)
+  ├── Servo 2 (D25) arahkan corong/seluncuran terlebih dahulu (35° Komp 1 | 90° Return | 145° Komp 2)
+  ├── Servo 1 (D18) buka pintu penutup (90°) lalu tutup kembali (0°), cooldown 5 detik
+  └── Baca Ultrasonik HC-SR04 #1/#2 & Load Cell HX711 tiap 3 menit (180 detik)
        │
        ▼
 [Next.js API (POST /api/telemetry) → Database Supabase]
   ├── detection_events ──► Trigger SQL menambah total_units di compartments
   └── telemetry_logs   ──► Trigger SQL memperbarui berat, jarak, & kapasitas
 ```
+
+### 📌 Pemetaan Pin ESP32 (`pbl-if04/src/main.cpp`)
+| Perangkat | Pin ESP32 | Keterangan |
+| :--- | :--- | :--- |
+| **US_TRIGGER (HC-SR04 #3 — Pintu Masuk)** | `TRIG = GPIO 23`, `ECHO = GPIO 34` | Menghadap area pintu masuk (`3–15 cm`). `ECHO` **wajib** memakai pembagi tegangan resistor (`5V → ~3.3V`). |
+| **HC-SR04 #1 (Level Komp 1 - Baterai)** | `TRIG = GPIO 13`, `ECHO = GPIO 14` | Membaca sisa ruang kompartemen 1 (`batas penuh <= 10.0 cm`). |
+| **HC-SR04 #2 (Level Komp 2 - PCB)** | `TRIG = GPIO 27`, `ECHO = GPIO 26` | Membaca sisa ruang kompartemen 2 (`batas penuh <= 10.0 cm`). |
+| **Load Cell HX711 #1 & #2** | `DT=32, SCK=33` & `DT=19, SCK=21` | Mengukur berat masing-masing kompartemen (gram). |
+| **Servo 1 (Pintu Penutup)** | `GPIO 18` | `0°` (Tutup/Standby), `90°` (Buka menjatuhkan sampah). |
+| **Servo 2 (Corong / Seluncuran)** | `GPIO 25` | `35°` (Komp 1), `90°` (Return Tray / Siaga), `145°` (Komp 2). |
 
 ---
 

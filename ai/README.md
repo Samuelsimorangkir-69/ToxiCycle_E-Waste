@@ -2,12 +2,13 @@
 
 Folder ini berisi paket siap pakai untuk menjalankan deteksi e-waste secara real-time di **Raspberry Pi 4**.
 
-## Pemetaan Kelas, Perintah Serial ESP32 (`pbl-if04`), & Logika Penolakan
+## Pemetaan Kelas, Trigger Event-Driven (`US_TRIGGER`), & Perintah Serial (`pbl-if04`)
 
+- **Mode Standby (Event-Driven)**: Saat terhubung ke ESP32, kamera Raspberry Pi diam (tidak memproses YOLOv8) sampai ESP32 mengirim sinyal **`DETECT`** (`US_TRIGGER` stabil `3–15 cm` selama `~1 detik`).
+- **Saat `DETECT` diterima**: Pi membuka kamera, mengambil frame terbaik (`5` frame), menjalankan inferensi YOLOv8n (`conf >= 0.50`), lalu menutup kamera kembali.
 - `0`: **Baterai** → `Kompartemen 1` (`KOMP_1`) → kirim `'1'` ke ESP32
 - `1`: **PCB** → `Kompartemen 2` (`KOMP_2`) → kirim `'2'` ke ESP32
-- **Confidence < 0.50 (50%) / Benda Non-Elektronik di Tray**: Ditolak sebagai `UNKNOWN / BUKAN E-WASTE` (`RETURN_TRAY`) → kirim `'0'` ke ESP32
-- **Tray Kosong (`IDLE`)**: Tidak mengirim perintah ke servo.
+- **Confidence < 0.50 (50%) / Benda Non-Elektronik**: Ditolak sebagai `UNKNOWN / BUKAN E-WASTE` (`RETURN_TRAY`) → kirim `'0'` ke ESP32
 
 ---
 
@@ -26,11 +27,15 @@ Folder ini berisi paket siap pakai untuk menjalankan deteksi e-waste secara real
    ```
 
 Opsi tambahan:
+- Kirim hasil deteksi & telemetri sensor ke server Next.js / Supabase:
+  ```bash
+  python3 ai/infer_pi.py --source 0 --headless --show-esp-log --api-url http://<IP_LAPTOP>:3000/api/telemetry --device-key tc_pblif3_pc04_device_key_2026
+  ```
 - Tampilkan juga pembacaan sensor Ultrasonik & Load Cell dari ESP32:
   ```bash
   python3 ai/infer_pi.py --source 0 --headless --show-esp-log
   ```
-- Tes kamera saja tanpa menyambungkan ESP32:
+- Tes kamera terus-menerus tanpa menyambungkan ESP32:
   ```bash
   python3 ai/infer_pi.py --source 0 --headless --no-serial
   ```
