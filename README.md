@@ -18,10 +18,10 @@ Dikembangkan oleh tim **PBLIF3-PC04** — Jurusan Teknik Informatika, Politeknik
        ▼
 [Raspberry Pi 4 (ai/infer_pi.py — Mode Standby Event-Driven)]
   ├── Standby: Kamera diam (tidak memproses YOLOv8)
-  └── Saat "DETECT" diterima: buka kamera, ambil 5 frame terbaik, jalankan YOLOv8n ONNX (conf ≥ 0.50), lalu tutup kamera:
-        ├── 0: Baterai   ──► Kirim '1' ke ESP32 ──► Kompartemen 1 (KOMP_1)
-        ├── 1: PCB       ──► Kirim '2' ke ESP32 ──► Kompartemen 2 (KOMP_2)
-        └── Benda asing / < 50% ──► Kirim '0' ke ESP32 ──► Return Tray
+  └── Saat "DETECT" diterima: buka kamera HD (1280×720), ambil 5 frame terbaik, jalankan YOLOv8n ONNX, lalu tutup kamera:
+        ├── 0: Baterai (conf ≥ 65%) ──► Kirim '1' ke ESP32 ──► Kompartemen 1 (KOMP_1)
+        ├── 1: PCB     (conf ≥ 45%) ──► Kirim '2' ke ESP32 ──► Kompartemen 2 (KOMP_2)
+        └── Benda asing / di bawah ambang ──► Kirim '0' ke ESP32 ──► Return Tray
        │
        ▼
 [ESP32 (pbl-if04/src/main.cpp, Serial 115200 baud)]
@@ -52,10 +52,10 @@ Dikembangkan oleh tim **PBLIF3-PC04** — Jurusan Teknik Informatika, Politeknik
 ### 1. Tahap Deteksi & Klasifikasi AI (Event-Driven Raspberry Pi 4 + Webcam)
 1. **Mode Standby:** Kamera di Raspberry Pi dalam kondisi diam (tidak menjalankan YOLOv8) sehingga hemat CPU dan tidak mengirim spam ke database.
 2. **Pemicu Sensor (`DETECT`):** ESP32 membaca sensor `US_TRIGGER` (`GPIO 23/34`) setiap `200 ms`. Ketika objek diletakkan di atas pintu penutup pada jarak **`3–15 cm`** secara stabil selama **`~1 detik`** (`5 × 200 ms`), ESP32 mengirim sinyal serial **`DETECT`** ke Raspberry Pi.
-3. **Scan AI On-Demand:** Saat menerima `DETECT`, [`ai/infer_pi.py`](./ai/infer_pi.py) membuka webcam, membuang 3 frame awal agar pencahayaan stabil, mengambil **5 frame terbaik**, lalu langsung menutup kamera kembali. Model **YOLOv8n ONNX (`416×416`)** mengevaluasi hasil dengan batas **Confidence Threshold = `0.50` (50%)**:
-   - **`Baterai` (`conf ≥ 0.50`):** Status **`Diterima`**, `Kompartemen: 1`, Pi mengirim karakter **`'1'`** ke ESP32.
-   - **`PCB` (`conf ≥ 0.50`):** Status **`Diterima`**, `Kompartemen: 2`, Pi mengirim karakter **`'2'`** ke ESP32.
-   - **Benda non-elektronik / `conf < 0.50`:** Status **`Ditolak`**, Pi mengirim karakter **`'0'`** ke ESP32 (*Unknown Rejection System*).
+3. **Scan AI On-Demand:** Saat menerima `DETECT`, [`ai/infer_pi.py`](./ai/infer_pi.py) membuka webcam pada resolusi **HD `1280×720` (`MJPG`)**, membuang 3 frame awal agar pencahayaan stabil, mengambil **5 frame terbaik**, lalu langsung menutup kamera kembali. Model **YOLOv8n ONNX (`416×416`)** mengevaluasi hasil dengan **threshold per-kelas** (dapat diatur via `--conf-baterai` & `--conf-pcb`):
+   - **`Baterai` (`conf ≥ 0.65` / 65%):** Status **`Diterima`**, `Kompartemen: 1`, Pi mengirim karakter **`'1'`** ke ESP32.
+   - **`PCB` (`conf ≥ 0.45` / 45%):** Status **`Diterima`**, `Kompartemen: 2`, Pi mengirim karakter **`'2'`** ke ESP32.
+   - **Benda non-elektronik / di bawah threshold:** Status **`Ditolak`**, Pi mengirim karakter **`'0'`** ke ESP32 (*Unknown Rejection System*).
 *(Untuk pengujian kamera tanpa ESP32, tersedia mode `--no-serial` atau `--continuous`.)*
 
 ### 2. Tahap Pemilahan Mekanik & Sensor IoT (ESP32)
@@ -80,7 +80,7 @@ Dikembangkan oleh tim **PBLIF3-PC04** — Jurusan Teknik Informatika, Politeknik
 ## 🧩 Komponen Utama Proyek
 
 1. **Raspberry Pi 4 — AI Vision (`ai/`):**
-   - `infer_pi.py`: Berjalan dalam mode **Event-Driven** (standby menunggu sinyal `DETECT` dari ESP32, lalu membuka kamera dan memindai 5 frame menggunakan `models/best.onnx` dengan **mAP50 95.6%**, **Precision 94.8%**, **Recall 86.5%**), mengirim perintah `'1'`/`'2'`/`'0'` ke ESP32 (`115200` baud), serta meneruskan log deteksi & telemetri ke `/api/telemetry`.
+   - `infer_pi.py` & `display.html`: Berjalan dalam mode **Event-Driven** (standby menunggu sinyal `DETECT` dari ESP32, lalu membuka kamera HD `1280×720` dan memindai 5 frame menggunakan `models/best.onnx` dengan **mAP50 95.6%**, **Precision 94.8%**, **Recall 86.5%**, serta threshold per-kelas `Baterai ≥ 0.65` dan `PCB ≥ 0.45`). Mengirim perintah `'1'`/`'2'`/`'0'` ke ESP32 (`115200` baud), meneruskan log deteksi & telemetri ke `/api/telemetry`, dan menyajikan **Display Kiosk LCD 7-Inch** (`LocalDisplayServer` di `http://127.0.0.1:8080`, kualitas JPEG `85`).
    - `display.html`: Antarmuka layar **LCD 7-Inch** yang menampilkan kamera live, status `Diterima` / `Ditolak`, `Klasifikasi`, `Jenis Sampah`, `Kompartemen`, dan pesan dampak lingkungan.
    - `setup_autostart_pi.sh` & `setup_kiosk_lcd.sh`: Menjalankan AI (`toxicycle-ai.service`) dan Chromium mode layar penuh otomatis saat Raspberry Pi dinyalakan.
 
@@ -102,7 +102,7 @@ ToxiCycle_E-Waste/
 ├── database/             # SQL Supabase (setup_all.sql, schema.sql, seed.sql)
 ├── ai/                   # Paket Raspberry Pi (infer_pi.py, display.html, installer & autostart)
 ├── pbl-if04/             # Firmware ESP32 PlatformIO (src/main.cpp)
-├── toxicycle-ai-vision/  # Workspace terpisah untuk training dataset YOLOv8
+├── docs/                 # Dokumentasi & laporan proyek PBL
 ├── public/               # Aset gambar landing page, brand, font lokal, & PWA
 ├── start-server.bat      # Launcher cepat server Next.js LAN mode di Windows
 └── .env.example          # Template konfigurasi environment
@@ -150,8 +150,9 @@ ToxiCycle_E-Waste/
 
 | Komponen | Pin ESP32 | Keterangan |
 | :--- | :--- | :--- |
-| Ultrasonik 1 (Komp 1 - Baterai) | `TRIG = D13`, `ECHO = D14` | Batas penuh `<= 10.0 cm` |
-| Ultrasonik 2 (Komp 2 - PCB) | `TRIG = D27`, `ECHO = D26` | Batas penuh `<= 10.0 cm` |
+| Ultrasonik 3 (`US_TRIGGER` - Pintu Masuk) | `TRIG = D23`, `ECHO = D34` | Polling `200 ms`, stabil `~1 detik` (`3–15 cm` → `DETECT`, Echo pakai *voltage divider*) |
+| Ultrasonik 1 (Komp 1 - Baterai) | `TRIG = D13`, `ECHO = D14` | Batas penuh `<= 5.0 cm` (kotak `25 cm`, penuh `>= 80%`) |
+| Ultrasonik 2 (Komp 2 - PCB) | `TRIG = D27`, `ECHO = D26` | Batas penuh `<= 5.0 cm` (kotak `25 cm`, penuh `>= 80%`) |
 | Load Cell 1 (HX711 - Baterai) | `DT = D32`, `SCK = D33` | Kalibrasi `420.0`, auto-tare |
 | Load Cell 2 (HX711 - PCB) | `DT = D19`, `SCK = D21` | Kalibrasi `420.0`, auto-tare |
 | Servo 1 (Pintu Penahan) | `PWM = D18` | `0°` tutup, `90°` buka |
@@ -190,7 +191,7 @@ ToxiCycle_E-Waste/
 
 | Kebutuhan / Kendala | Perintah / Solusi |
 | :--- | :--- |
-| Lihat log AI & ESP32 live di Pi | `journalctl -u toxicycle-ai -f` |
+| Lihat log AI & ESP32 live di Pi | `sudo journalctl -u toxicycle-ai -f` |
 | Cek status / restart service di Pi | `sudo systemctl status toxicycle-ai` / `sudo systemctl restart toxicycle-ai` |
 | Uji koneksi Pi → Laptop API | `curl -i http://<IP_LAPTOP>:3000/api/telemetry` |
 | `No space left on device` saat install | `rm -rf ~/.cache/pip /tmp/pip-* && sudo apt-get clean` lalu jalankan `bash install_pi.sh` |

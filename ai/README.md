@@ -5,10 +5,11 @@ Folder ini berisi paket siap pakai untuk menjalankan deteksi e-waste secara real
 ## Pemetaan Kelas, Trigger Event-Driven (`US_TRIGGER`), & Perintah Serial (`pbl-if04`)
 
 - **Mode Standby (Event-Driven)**: Saat terhubung ke ESP32, kamera Raspberry Pi diam (tidak memproses YOLOv8) sampai ESP32 mengirim sinyal **`DETECT`** (`US_TRIGGER` stabil `3–15 cm` selama `~1 detik`).
-- **Saat `DETECT` diterima**: Pi membuka kamera, mengambil frame terbaik (`5` frame), menjalankan inferensi YOLOv8n (`conf >= 0.50`), lalu menutup kamera kembali.
-- `0`: **Baterai** → `Kompartemen 1` (`KOMP_1`) → kirim `'1'` ke ESP32
-- `1`: **PCB** → `Kompartemen 2` (`KOMP_2`) → kirim `'2'` ke ESP32
-- **Confidence < 0.50 (50%) / Benda Non-Elektronik**: Ditolak sebagai `UNKNOWN / BUKAN E-WASTE` (`RETURN_TRAY`) → kirim `'0'` ke ESP32
+- **Saat `DETECT` diterima**: Pi membuka kamera pada resolusi **HD `1280×720` (`MJPG`)**, mengambil frame terbaik (`5` frame), menjalankan inferensi YOLOv8n (`best.onnx`), lalu menutup kamera kembali.
+- `0`: **Baterai** (`--conf-baterai`, default **`0.65` / 65%**) → `Kompartemen 1` (`KOMP_1`) → kirim `'1'` ke ESP32
+- `1`: **PCB** (`--conf-pcb`, default **`0.45` / 45%**) → `Kompartemen 2` (`KOMP_2`) → kirim `'2'` ke ESP32
+- **Di bawah threshold / Benda Non-Elektronik**: Ditolak sebagai `UNKNOWN / BUKAN E-WASTE` (`RETURN_TRAY`) → kirim `'0'` ke ESP32
+- **Display LCD 7-Inch**: `LocalDisplayServer` aktif otomatis di `http://127.0.0.1:8080` (`--ui-port 8080`, atau `--no-ui` untuk menonaktifkan).
 
 ---
 
@@ -42,6 +43,10 @@ Opsi tambahan:
 - Jika memakai **Pi Camera CSI** pada Raspberry Pi OS terbaru dan `--source 0` tidak terbuka langsung, jalankan dengan awalan `libcamerify`:
   ```bash
   libcamerify python3 ai/infer_pi.py --source 0 --headless
+  ```
+- Sesuaikan threshold per-kelas atau matikan UI LCD lokal:
+  ```bash
+  python3 ai/infer_pi.py --source 0 --headless --conf-baterai 0.65 --conf-pcb 0.45 --ui-port 8080
   ```
 - Untuk uji pada 1 file gambar:
   ```bash
