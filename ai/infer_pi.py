@@ -32,7 +32,10 @@ DEFAULT_ONNX_MODEL = BASE_DIR / "models" / "best.onnx"
 DEFAULT_PT_MODEL = BASE_DIR / "models" / "best.pt"
 
 # Sesuai dokumen penyelarasan perangkat: ambang penolakan baku 0.50 (50%)
+# Ambang per kelas disetel agar PCB lebih responsif (0.45) & benda kotak asing tidak mudah salah jadi Baterai (0.65)
 DEFAULT_CONF_THRESHOLD = 0.50
+DEFAULT_CONF_BATERAI = 0.65
+DEFAULT_CONF_PCB = 0.45
 DEFAULT_BAUDRATE = 115200
 DEFAULT_UI_PORT = 8080
 DISPLAY_HTML_PATH = BASE_DIR / "display.html"
@@ -90,8 +93,21 @@ def resolve_model_path(explicit_path):
     )
 
 
-def decide_routing(result, conf_threshold=DEFAULT_CONF_THRESHOLD):
-    """Return sorting decision for the highest-confidence detection in a frame."""
+def open_hd_camera(source):
+    """Open webcam at 1280x720 MJPG so PCB traces and IC details stay sharp."""
+    cap_source = int(source) if str(source).isdigit() else source
+    cap = cv2.VideoCapture(cap_source)
+    if not cap.isOpened():
+        raise RuntimeError(f"Gagal membuka kamera/sumber video: {source}")
+    cap.set(cv2.CAP_PROP_FOURCC, cv2.VideoWriter_fourcc(*"MJPG"))
+    cap.set(cv2.CAP_PROP_FRAME_WIDTH, 1280)
+    cap.set(cv2.CAP_PROP_FRAME_HEIGHT, 720)
+    cap.set(cv2.CAP_PROP_BUFFERSIZE, 1)
+    return cap
+
+
+def decide_routing(result, conf_threshold=DEFAULT_CONF_THRESHOLD, class_thresholds=None):
+    """Return sorting decision using per-class thresholds (prioritizing valid detections)."""
     boxes = result.boxes
     if boxes is None or len(boxes) == 0:
         return {
@@ -103,28 +119,42 @@ def decide_routing(result, conf_threshold=DEFAULT_CONF_THRESHOLD):
             "confidence": 0.0,
         }
 
-    best_idx = int(boxes.conf.argmax().item())
-    best_conf = float(boxes.conf[best_idx].item())
-    cls_id = int(boxes.cls[best_idx].item())
-    cls_name = result.names.get(cls_id, str(cls_id))
+    thresholds = class_thresholds or {}
+    best_valid = None
+    best_any = None
 
-    if best_conf < conf_threshold or cls_name not in COMPARTMENT_ROUTING:
+    for idx in range(len(boxes)):
+        conf = float(boxes.conf[idx].item())
+        cls_id = int(boxes.cls[idx].item())
+        cls_name = result.names.get(cls_id, str(cls_id))
+        min_req = thresholds.get(cls_name, conf_threshold)
+
+        if best_any is None or conf > best_any[0]:
+            best_any = (conf, cls_name)
+
+        if cls_name in COMPARTMENT_ROUTING and conf >= min_req:
+            if best_valid is None or conf > best_valid[0]:
+                best_valid = (conf, cls_name)
+
+    if best_valid is not None:
+        best_conf, cls_name = best_valid
+        target = COMPARTMENT_ROUTING[cls_name]
         return {
-            "status": "REJECT",
-            "kode_aktuator": "RETURN_TRAY",
-            "serial_cmd": "0",
-            "label": "UNKNOWN / BUKAN E-WASTE",
+            "status": "VALID",
+            "kode_aktuator": target["kode"],
+            "serial_cmd": target["serial_cmd"],
+            "kompartemen": target["kompartemen"],
+            "label": target["label"],
             "kelas": cls_name,
             "confidence": round(best_conf, 4),
         }
 
-    target = COMPARTMENT_ROUTING[cls_name]
+    best_conf, cls_name = best_any
     return {
-        "status": "VALID",
-        "kode_aktuator": target["kode"],
-        "serial_cmd": target["serial_cmd"],
-        "kompartemen": target["kompartemen"],
-        "label": target["label"],
+        "status": "REJECT",
+        "kode_aktuator": "RETURN_TRAY",
+        "serial_cmd": "0",
+        "label": "UNKNOWN / BUKAN E-WASTE",
         "kelas": cls_name,
         "confidence": round(best_conf, 4),
     }
@@ -267,7 +297,7 @@ class LocalDisplayServer:
         self._thread = None
 
     def update_frame(self, bgr_frame):
-        ok, buf = cv2.imencode(".jpg", bgr_frame, [int(cv2.IMWRITE_JPEG_QUALITY), 70])
+        ok, buf = cv2.imencode(".jpg", bgr_frame, [int(cv2.IMWRITE_JPEG_QUALITY), 85])
         if ok:
             jpg = buf.tobytes()
             with self._frame_cond:
@@ -471,12 +501,9 @@ def post_to_api(api_url, device_key, payload):
         return False
 
 
-def capture_and_scan_once(model, source, conf_threshold, imgsz, num_frames=5, display_server=None):
-    """Open camera on demand, flush buffer, pick best frame detection, then release camera."""
-    cap_source = int(source) if str(source).isdigit() else source
-    cap = cv2.VideoCapture(cap_source)
-    if not cap.isOpened():
-        raise RuntimeError(f"Gagal membuka kamera/sumber video: {source}")
+def capture_and_scan_once(model, source, conf_threshold, imgsz, num_frames=5, display_server=None, class_thresholds=None):
+    """Open HD camera on demand, flush buffer, pick best frame detection, then release camera."""
+    cap = open_hd_camera(source)
 
     best_decision = {
         "status": "REJECT",
@@ -487,7 +514,6 @@ def capture_and_scan_once(model, source, conf_threshold, imgsz, num_frames=5, di
         "confidence": 0.0,
     }
     try:
-        cap.set(cv2.CAP_PROP_BUFFERSIZE, 1)
         # Buang 3 frame awal agar auto-exposure kamera stabil
         for _ in range(3):
             cap.read()
@@ -502,7 +528,11 @@ def capture_and_scan_once(model, source, conf_threshold, imgsz, num_frames=5, di
             results = model.predict(source=frame, imgsz=imgsz, conf=0.25, verbose=False)
             if display_server is not None:
                 display_server.update_frame(results[0].plot())
-            decision = decide_routing(results[0], conf_threshold=conf_threshold)
+            decision = decide_routing(
+                results[0],
+                conf_threshold=conf_threshold,
+                class_thresholds=class_thresholds,
+            )
             if decision["status"] == "VALID":
                 if best_valid is None or decision["confidence"] > best_valid["confidence"]:
                     best_valid = decision
@@ -527,6 +557,7 @@ def run_event_driven_inference(
     station_code="TC-PBL-01",
     scan_frames=5,
     display_server=None,
+    class_thresholds=None,
 ):
     """Standby mode: wait for ESP32 'DETECT' trigger, open camera, classify, reply '1'/'2'/'0'."""
     print(
@@ -566,6 +597,7 @@ def run_event_driven_inference(
                         imgsz=imgsz,
                         num_frames=scan_frames,
                         display_server=display_server,
+                        class_thresholds=class_thresholds,
                     )
                 except Exception as err:
                     print(f"[ERROR] Gagal scan kamera saat DETECT: {err}", flush=True)
@@ -607,9 +639,9 @@ def run_event_driven_inference(
         print("\nMode Event-Driven dihentikan oleh pengguna.")
 
 
-def run_image_inference(model, image_path, conf_threshold, imgsz, esp_bridge=None):
+def run_image_inference(model, image_path, conf_threshold, imgsz, esp_bridge=None, class_thresholds=None):
     results = model.predict(source=str(image_path), imgsz=imgsz, conf=0.25, verbose=False)
-    decision = decide_routing(results[0], conf_threshold=conf_threshold)
+    decision = decide_routing(results[0], conf_threshold=conf_threshold, class_thresholds=class_thresholds)
     print(json.dumps(decision, ensure_ascii=False))
     if esp_bridge is not None:
         esp_bridge.send_command_and_wait(decision["serial_cmd"])
@@ -630,14 +662,13 @@ def run_camera_inference(
     show_esp_log=False,
     display_server=None,
     station_code="TC-PBL-01",
+    class_thresholds=None,
 ):
-    cap_source = int(source) if str(source).isdigit() else source
-    cap = cv2.VideoCapture(cap_source)
-    if not cap.isOpened():
-        raise RuntimeError(f"Gagal membuka kamera/sumber video: {source}")
+    cap = open_hd_camera(source)
 
     print(
-        f"Deteksi aktif (source={source}, conf_threshold={conf_threshold:.2f}, "
+        f"Deteksi aktif (source={source}, conf_baterai={(class_thresholds or {}).get('Baterai', conf_threshold):.2f}, "
+        f"conf_pcb={(class_thresholds or {}).get('PCB', conf_threshold):.2f}, "
         f"esp32={'AKTIF' if esp_bridge else 'OFF'}, "
         f"lcd_ui={'http://127.0.0.1:' + str(display_server.port) if display_server else 'OFF'}, "
         f"headless={headless}). Tekan Ctrl+C / 'q' untuk berhenti."
@@ -666,7 +697,11 @@ def run_camera_inference(
                 continue
 
             results = model.predict(source=frame, imgsz=imgsz, conf=0.25, verbose=False)
-            decision = decide_routing(results[0], conf_threshold=conf_threshold)
+            decision = decide_routing(
+                results[0],
+                conf_threshold=conf_threshold,
+                class_thresholds=class_thresholds,
+            )
             occupied, diff_ratio = tray_detector.check_occupied(frame)
 
             # Bedakan antara tray kosong (IDLE) vs benda non-elektronik (REJECT -> Return Tray)
@@ -762,7 +797,19 @@ def parse_args():
         "--conf",
         type=float,
         default=DEFAULT_CONF_THRESHOLD,
-        help="Ambang confidence minimum (default baku: 0.50)",
+        help="Ambang confidence minimum umum (default: 0.50)",
+    )
+    parser.add_argument(
+        "--conf-baterai",
+        type=float,
+        default=DEFAULT_CONF_BATERAI,
+        help="Ambang confidence khusus kelas Baterai (default: 0.65)",
+    )
+    parser.add_argument(
+        "--conf-pcb",
+        type=float,
+        default=DEFAULT_CONF_PCB,
+        help="Ambang confidence khusus kelas PCB (default: 0.45)",
     )
     parser.add_argument("--imgsz", type=int, default=416, help="Ukuran input inferensi (default: 416)")
     parser.add_argument(
@@ -880,6 +927,11 @@ def main():
                 esp32_connected=True,
             )
 
+    class_thresholds = {
+        "Baterai": args.conf_baterai,
+        "PCB": args.conf_pcb,
+    }
+
     try:
         if is_image:
             run_image_inference(
@@ -888,6 +940,7 @@ def main():
                 conf_threshold=args.conf,
                 imgsz=args.imgsz,
                 esp_bridge=esp_bridge,
+                class_thresholds=class_thresholds,
             )
         elif esp_bridge is not None and not args.continuous:
             run_event_driven_inference(
@@ -901,6 +954,7 @@ def main():
                 device_key=args.device_key,
                 station_code=args.station_code,
                 display_server=display_server,
+                class_thresholds=class_thresholds,
             )
         else:
             run_camera_inference(
@@ -917,6 +971,7 @@ def main():
                 show_esp_log=args.show_esp_log,
                 display_server=display_server,
                 station_code=args.station_code,
+                class_thresholds=class_thresholds,
             )
     finally:
         if display_server is not None:
